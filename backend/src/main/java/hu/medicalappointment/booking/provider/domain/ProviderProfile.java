@@ -1,0 +1,20 @@
+package hu.medicalappointment.booking.provider.domain;
+import jakarta.persistence.*;
+import java.util.UUID;
+@Entity @Table(name="provider_profile")
+public class ProviderProfile {
+ @Id private UUID id;
+ @Column(name="owner_user_id") private UUID ownerUserId;
+ @Column(name="display_name") private String displayName;
+ private String description;
+ @Column(name="public_contact") private String publicContact;
+ private String address;
+ private Double latitude;
+ private Double longitude;
+ @Column(name="time_zone") private String timeZone;
+ @Enumerated(EnumType.STRING) private Status status;
+ protected ProviderProfile(){}
+ public ProviderProfile(UUID id,UUID ownerUserId){this.id=id;this.ownerUserId=ownerUserId;this.timeZone="Europe/Budapest";this.status=Status.DRAFT;}
+ public void update(String displayName,String description,String publicContact,String address,Double latitude,Double longitude,String timeZone){this.displayName=displayName;this.description=description;this.publicContact=publicContact;this.address=address;this.latitude=latitude;this.longitude=longitude;this.timeZone=timeZone;}
+ public UUID getId(){return id;} public UUID getOwnerUserId(){return ownerUserId;} public String getDisplayName(){return displayName;} public String getDescription(){return description;} public String getPublicContact(){return publicContact;} public String getAddress(){return address;} public Double getLatitude(){return latitude;} public Double getLongitude(){return longitude;} public String getTimeZone(){return timeZone;} public Status getStatus(){return status;} public void publish(){this.status=Status.PUBLISHED;} public enum Status{DRAFT,PUBLISHED,SUSPENDED}
+}

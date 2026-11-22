@@ -1,0 +1,1 @@
+package hu.medicalappointment.booking.support;public class IntegrationTestConfiguration{public static final String POSTGRES_IMAGE="postgres:17";public static final String RABBITMQ_IMAGE="rabbitmq:4-management";}

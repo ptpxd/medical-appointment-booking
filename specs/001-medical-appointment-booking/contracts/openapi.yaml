@@ -1,0 +1,472 @@
+openapi: 3.1.0
+info:
+  title: Medical Appointment Booking API
+  version: 1.0.0
+  description: >-
+    Same-origin application API. Session authentication and CSRF protection are provided by the
+    web application. PostgreSQL booking state is authoritative; recommendations may be stale and
+    are revalidated when a booking is attempted.
+servers:
+  - url: http://localhost:8080
+    description: Local development
+security:
+  - sessionCookie: []
+tags:
+  - name: Providers
+  - name: Availability
+  - name: Bookings
+  - name: Recommendations
+paths:
+  /api/providers:
+    get:
+      tags: [Providers]
+      operationId: searchProviders
+      security: []
+      summary: Search published providers and services
+      parameters:
+        - { name: service, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: latitude, in: query, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { name: longitude, in: query, schema: { type: number, minimum: -180, maximum: 180 } }
+        - { name: radiusKm, in: query, schema: { type: number, minimum: 1, maximum: 500 } }
+      responses:
+        '200':
+          description: Matching published providers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ProviderSummary' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/providers/{providerId}:
+    get:
+      tags: [Providers]
+      operationId: getProvider
+      security: []
+      parameters: [{ $ref: '#/components/parameters/ProviderId' }]
+      responses:
+        '200':
+          description: Public provider profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProviderSummary' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/providers/{providerId}/availability:
+    get:
+      tags: [Availability]
+      operationId: listAvailability
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/ProviderId' }
+        - name: serviceId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Currently available slots in provider timezone
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AvailabilitySlot' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/recommendations:
+    get:
+      tags: [Recommendations]
+      operationId: recommendAppointments
+      security: []
+      summary: Return ranked matching providers and slots
+      parameters:
+        - { name: serviceId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: latitude, in: query, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { name: longitude, in: query, schema: { type: number, minimum: -180, maximum: 180 } }
+        - { name: radiusKm, in: query, schema: { type: number, minimum: 1, maximum: 500 } }
+      responses:
+        '200':
+          description: Ranked candidates with human-readable ranking factors
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Recommendation' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/bookings:
+    post:
+      tags: [Bookings]
+      operationId: createBooking
+      summary: Atomically reserve a currently available slot
+      description: >-
+        Patient-only. Requires Idempotency-Key. The server rechecks availability and persists the
+        booking and outbox event in one transaction. Competing/overlapping bookings return 409.
+        A recommendation is not a reservation. Repeating the same key and payload returns the original booking.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [availabilitySlotId]
+              properties:
+                availabilitySlotId: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Previously confirmed result returned for an idempotent replay
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '201':
+          description: Booking confirmed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/bookings/me:
+    get:
+      tags: [Bookings]
+      operationId: listMyBookings
+      summary: List the authenticated patient's bookings
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/BookingStatus' } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Patient-owned bookings
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Booking' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/bookings/{bookingId}:
+    get:
+      tags: [Bookings]
+      operationId: getBooking
+      parameters: [{ $ref: '#/components/parameters/BookingId' }]
+      responses:
+        '200':
+          description: Booking visible to its patient or owning provider
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Bookings]
+      operationId: cancelBooking
+      summary: Cancel an eligible booking
+      parameters: [{ $ref: '#/components/parameters/BookingId' }]
+      responses:
+        '200':
+          description: Booking cancelled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/provider/services:
+    post:
+      tags: [Providers]
+      operationId: createProviderService
+      summary: Create a service owned by the authenticated provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, durationMinutes]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 160 }
+                description: { type: string, maxLength: 4000 }
+                durationMinutes: { type: integer, minimum: 1, maximum: 480 }
+      responses:
+        '201': { description: Service created }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/provider/bookings:
+    get:
+      tags: [Bookings]
+      operationId: listProviderBookings
+      summary: List bookings for the authenticated provider's profile
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Bookings for profiles owned by the authenticated provider
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Booking' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/provider/profile:
+    put:
+      tags: [Providers]
+      operationId: updateMyProviderProfile
+      summary: Create or update authenticated provider's profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProviderProfileInput' }
+      responses:
+        '200':
+          description: Profile saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProviderSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/provider/profile/publish:
+    post:
+      tags: [Providers]
+      operationId: publishMyProviderProfile
+      summary: Publish the authenticated provider's complete profile
+      responses:
+        '200':
+          description: Profile published and visible in public search
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProviderSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/provider/bookings/{bookingId}/cancel:
+    post:
+      tags: [Bookings]
+      operationId: cancelProviderBooking
+      summary: Cancel a booking owned by the authenticated provider and notify the patient
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reasonCode]
+              properties:
+                reasonCode:
+                  type: string
+                  enum: [PROVIDER_UNAVAILABLE, OTHER]
+      responses:
+        '200':
+          description: Booking cancelled; notification event scheduled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/provider/availability:
+    post:
+      tags: [Availability]
+      operationId: createAvailabilitySlot
+      summary: Create one provider-owned availability slot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [serviceId, startsAt, endsAt]
+              properties:
+                serviceId: { type: string, format: uuid }
+                startsAt: { type: string, format: date-time }
+                endsAt: { type: string, format: date-time }
+      responses:
+        '201':
+          description: Slot created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AvailabilitySlot' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/provider/availability/{slotId}:
+    delete:
+      tags: [Availability]
+      operationId: closeAvailabilitySlot
+      summary: Close an unbooked slot; booked slots require an explicit cancellation workflow
+      parameters:
+        - name: slotId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Slot closed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+  parameters:
+    ProviderId:
+      name: providerId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    BookingId:
+      name: bookingId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    ProviderSummary:
+      type: object
+      required: [id, displayName, timeZone, services]
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+        description: { type: string }
+        address: { type: string }
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        timeZone: { type: string, example: Europe/Budapest }
+        services:
+          type: array
+          items:
+            type: object
+            required: [id, name, durationMinutes]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              durationMinutes: { type: integer, minimum: 1 }
+    ProviderProfileInput:
+      type: object
+      required: [displayName, address, timeZone]
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 160 }
+        description: { type: string, maxLength: 4000 }
+        publicContact: { type: string, maxLength: 240 }
+        address: { type: string, minLength: 1, maxLength: 500 }
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        timeZone: { type: string, example: Europe/Budapest }
+    AvailabilitySlot:
+      type: object
+      required: [id, providerId, serviceId, startsAt, endsAt, timeZone]
+      properties:
+        id: { type: string, format: uuid }
+        providerId: { type: string, format: uuid }
+        serviceId: { type: string, format: uuid }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        timeZone: { type: string }
+    BookingStatus:
+      type: string
+      enum: [CONFIRMED, CANCELLED, COMPLETED, REJECTED]
+    Booking:
+      type: object
+      required: [id, providerId, serviceId, availabilitySlotId, startsAt, endsAt, status]
+      properties:
+        id: { type: string, format: uuid }
+        providerId: { type: string, format: uuid }
+        serviceId: { type: string, format: uuid }
+        availabilitySlotId: { type: string, format: uuid }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/BookingStatus' }
+    Recommendation:
+      type: object
+      required: [provider, slot, rankingFactors]
+      properties:
+        provider: { $ref: '#/components/schemas/ProviderSummary' }
+        slot: { $ref: '#/components/schemas/AvailabilitySlot' }
+        distanceKm: { type: number, minimum: 0 }
+        rankingFactors:
+          type: array
+          items: { type: string }
+    Problem:
+      type: object
+      required: [title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri }
+        code: { type: string }
+    BookingConflict:
+      allOf:
+        - { $ref: '#/components/schemas/Problem' }
+        - type: object
+          properties:
+            alternatives:
+              type: array
+              items: { $ref: '#/components/schemas/AvailabilitySlot' }
+    ValidationProblem:
+      allOf:
+        - { $ref: '#/components/schemas/Problem' }
+        - type: object
+          properties:
+            errors:
+              type: array
+              items:
+                type: object
+                required: [field, message]
+                properties:
+                  field: { type: string }
+                  message: { type: string }
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Role or ownership does not permit this operation
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Resource not found
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Slot unavailable, overlapping booking, or invalid transition; booking conflicts may include alternatives
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/BookingConflict' }
+    ValidationError:
+      description: Request fields failed validation
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ValidationProblem' }

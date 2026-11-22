@@ -1,0 +1,2 @@
+package hu.medicalappointment.booking.common.infrastructure;import org.springframework.context.annotation.*;import io.micrometer.core.instrument.*;
+@Configuration public class ObservabilityConfiguration{@Bean public Counter bookingConflictMeter(MeterRegistry registry){return registry.counter("booking.conflict");}@Bean public Counter outboxRetryMeter(MeterRegistry registry){return registry.counter("outbox.retry");}}

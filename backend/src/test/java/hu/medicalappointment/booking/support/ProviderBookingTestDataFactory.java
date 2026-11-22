@@ -1,0 +1,2 @@
+package hu.medicalappointment.booking.support;import hu.medicalappointment.booking.provider.domain.ProviderProfile;import hu.medicalappointment.booking.catalog.domain.ServiceOffering;import java.util.UUID;
+public class ProviderBookingTestDataFactory{public static ProviderProfile provider(UUID owner){return new ProviderProfile(UUID.randomUUID(),owner);}public static ServiceOffering service(UUID providerId){return new ServiceOffering(UUID.randomUUID(),providerId,"Orvosi konzultáció",30);}}

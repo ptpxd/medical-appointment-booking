@@ -1,0 +1,3 @@
+package hu.medicalappointment.booking.provider.infrastructure;
+import hu.medicalappointment.booking.provider.domain.ProviderProfile; import org.springframework.data.jpa.repository.JpaRepository; import java.util.List; import java.util.UUID;
+public interface ProviderProfileJpaRepository extends JpaRepository<ProviderProfile,UUID>{ List<ProviderProfile> findByStatus(ProviderProfile.Status status); List<ProviderProfile> findByOwnerUserId(UUID ownerUserId); }

@@ -1,0 +1,3 @@
+package hu.medicalappointment.booking.availability.infrastructure;
+import hu.medicalappointment.booking.availability.domain.AvailabilitySlot; import org.springframework.data.jpa.repository.JpaRepository; import java.util.List; import java.util.UUID;
+public interface AvailabilitySlotJpaRepository extends JpaRepository<AvailabilitySlot,UUID>{ List<AvailabilitySlot> findByProviderProfileIdAndServiceIdAndStatus(UUID providerId,UUID serviceId,AvailabilitySlot.Status status); }
