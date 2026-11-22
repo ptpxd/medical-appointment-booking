@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Kezdőlap')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <section class="hero" aria-labelledby="welcome-title">
+    <div class="hero-copy">
+      <p class="eyebrow">Egészségügyi időpontfoglalás</p>
+      <h1 id="welcome-title">Találja meg a megfelelő szakembert.</h1>
+      <p>Ismerje meg a rendeléseket, nézze meg a szabad időpontokat, és válassza ki az Önnek megfelelőt.</p>
+      <form class="search-form" th:action="@{/providers}" method="get" role="search">
+        <label class="visually-hidden" for="home-query">Szakember vagy szolgáltatás keresése</label>
+        <input id="home-query" name="q" type="search" placeholder="Szakember vagy szolgáltatás">
+        <button type="submit">Keresés</button>
+      </form>
+    </div>
+    <aside class="hero-aside">
+      <p class="eyebrow">Egyszerűen</p>
+      <p>Valós szolgáltatói adatok és szabad időpontok egy helyen.</p>
+      <a th:href="@{/providers}">Minden szakember megtekintése</a>
+    </aside>
+  </section>
+
+  <section th:if="${providers != null and !#lists.isEmpty(providers)}" aria-labelledby="featured-heading">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Közzétett rendelések</p>
+        <h2 id="featured-heading">Szakemberek, akiket megismerhet</h2>
+      </div>
+      <a th:href="@{/providers}">Összes találat</a>
+    </div>
+    <div class="card-grid">
+      <article class="card" th:each="entry : ${providers}">
+        <h3><a th:href="@{/providers/{id}(id=${entry.provider.id})}" th:text="${entry.provider.displayName}">Szakember neve</a></h3>
+        <p class="muted" th:text="${entry.provider.address}">Rendelő címe</p>
+        <p th:if="${entry.provider.description != null}" th:text="${entry.provider.description}">Bemutatkozás</p>
+        <a th:href="@{/providers/{id}(id=${entry.provider.id})}">Részletek</a>
+      </article>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

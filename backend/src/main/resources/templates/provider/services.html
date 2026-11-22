@@ -1,1 +1,38 @@
-<!doctype html><html lang="hu"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/application.css"><title>Szolgáltatások</title></head><body><main><h1>Szolgáltatások</h1><article th:each="service:${services}" class="card"><span th:text="${service.name}"></span></article></main></body></html>
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Szolgáltatások kezelése')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Szolgáltatói felület</p>
+  <h1>Szolgáltatások</h1>
+  <p th:if="${profile.status.name() != 'PUBLISHED'}" class="notice">A szolgáltatások a profil közzététele után jelennek meg a keresésben.</p>
+  <section class="card-grid" th:if="${services != null and !#lists.isEmpty(services)}" aria-label="Meglévő szolgáltatások">
+    <article class="card" th:each="service : ${services}">
+      <h2 th:text="${service.name}">Szolgáltatás</h2>
+      <p th:if="${service.description != null}" th:text="${service.description}">Leírás</p>
+      <p class="meta" th:text="|${service.durationMinutes} perc · ${service.status}|">Időtartam és állapot</p>
+    </article>
+  </section>
+  <section class="empty-state" th:if="${services == null or #lists.isEmpty(services)}"><p>Még nincs szolgáltatás a profilhoz.</p></section>
+  <section aria-labelledby="new-service-heading">
+    <h2 id="new-service-heading">Új szolgáltatás</h2>
+    <form class="form-stack" th:action="@{/provider/services}" method="post">
+      <label for="service-name">Megnevezés
+        <input id="service-name" name="name" maxlength="160" required>
+      </label>
+      <label for="service-description">Leírás
+        <textarea id="service-description" name="description" maxlength="4000"></textarea>
+      </label>
+      <label for="service-duration">Időtartam percben
+        <input id="service-duration" name="durationMinutes" type="number" min="1" max="480" required>
+      </label>
+      <div class="form-actions"><button type="submit">Szolgáltatás mentése</button></div>
+    </form>
+  </section>
+  <p><a th:href="@{/provider/profile}">Vissza a profilhoz</a></p>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

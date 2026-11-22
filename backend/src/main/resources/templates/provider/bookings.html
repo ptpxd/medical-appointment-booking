@@ -1,1 +1,28 @@
-<!doctype html><html lang="hu"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/application.css"><title>Foglalások</title></head><body><main><h1>Szolgáltatói naptár</h1><article th:each="booking:${bookings}" class="card"><span th:text="${booking.status}"></span><form method="post"><input type="hidden" name="reasonCode" value="PROVIDER_UNAVAILABLE"><button>Lemondás értesítéssel</button></form></article></main></body></html>
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Szolgáltatói foglalások')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Szolgáltatói felület</p>
+  <h1>Foglalások</h1>
+  <section class="card-grid" th:if="${bookings != null and !#lists.isEmpty(bookings)}" aria-label="Saját rendelési foglalások">
+    <article class="card" th:each="entry : ${bookings}">
+      <h2 th:text="${entry.service.name}">Szolgáltatás</h2>
+      <p th:text="${entry.booking.startsAt}">Időpont</p>
+      <p class="meta" th:text="${entry.booking.status}">Állapot</p>
+      <form th:if="${entry.booking.status.name() == 'CONFIRMED'}" th:action="@{/provider/bookings/{id}/cancel(id=${entry.booking.id})}" method="post">
+        <input type="hidden" name="reasonCode" value="PROVIDER_UNAVAILABLE">
+        <button type="submit">Lemondás értesítéssel</button>
+      </form>
+    </article>
+  </section>
+  <section class="empty-state" th:if="${bookings == null or #lists.isEmpty(bookings)}">
+    <h2>Még nincs foglalás</h2>
+    <p>A szolgáltatói profilhoz érkező foglalások itt jelennek meg.</p>
+  </section>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

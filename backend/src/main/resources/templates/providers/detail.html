@@ -1,1 +1,54 @@
-<!doctype html><html lang="hu"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/application.css"><title>Szolgáltató</title></head><body><main><h1 th:text="${provider.displayName}">Szolgáltató</h1><p th:text="${provider.address}">Cím</p><select aria-label="Szabad időpont"><option th:each="slot:${slots}" th:value="${slot.id}" th:text="${slot.startsAt}"></option></select></main></body></html>
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Szakember adatai')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Szolgáltatói profil</p>
+  <h1 th:text="${provider.displayName}">Szakember neve</h1>
+  <p th:if="${provider.description != null}" th:text="${provider.description}">Bemutatkozás</p>
+  <section class="card" aria-labelledby="location-heading">
+    <h2 id="location-heading">Rendelő</h2>
+    <address th:text="${provider.address}">Rendelő címe</address>
+    <a th:href="@{/providers/{id}/map(id=${provider.id})}">Helyszín térképen</a>
+    <p th:if="${provider.publicContact != null}">
+      <span>Kapcsolat: </span><span th:text="${provider.publicContact}">Elérhetőség</span>
+    </p>
+  </section>
+  <section aria-labelledby="services-heading">
+    <h2 id="services-heading">Szolgáltatások és időpontok</h2>
+    <div class="card" th:if="${services != null and !#lists.isEmpty(services)}">
+      <form method="get" th:action="@{/providers/{id}(id=${provider.id})}">
+        <label for="service-id">Válasszon szolgáltatást</label>
+        <select id="service-id" name="serviceId" onchange="this.form.requestSubmit()">
+          <option th:each="service : ${services}" th:value="${service.id}" th:selected="${service.id == selectedServiceId}" th:text="${service.name}">Szolgáltatás</option>
+        </select>
+        <noscript><button type="submit">Időpontok megtekintése</button></noscript>
+      </form>
+      <ul class="service-list">
+        <li th:each="service : ${services}" th:if="${service.id == selectedServiceId}">
+          <p th:if="${service.description != null}" th:text="${service.description}">Szolgáltatás leírása</p>
+          <p class="meta" th:text="|${service.durationMinutes} perc|">Időtartam</p>
+        </li>
+      </ul>
+      <h3>Szabad időpontok</h3>
+      <div class="slot-list" th:if="${availabilitySlots != null and !#lists.isEmpty(availabilitySlots)}">
+        <form class="slot-option" th:each="slot : ${availabilitySlots}" th:action="@{/bookings}" method="post">
+          <input type="hidden" name="availabilitySlotId" th:value="${slot.id}">
+          <input type="hidden" name="idempotencyKey" th:value="${slot.idempotencyKey}">
+          <p th:text="${#temporals.format(slot.startsAt, 'yyyy. MM. dd. HH:mm')}">Időpont</p>
+          <p class="meta" th:text="${provider.timeZone}">Időzóna</p>
+          <button type="submit">Időpont lefoglalása</button>
+        </form>
+      </div>
+      <p class="empty-state" th:if="${availabilitySlots == null or #lists.isEmpty(availabilitySlots)}">Ehhez a szolgáltatáshoz jelenleg nincs szabad jövőbeli időpont.</p>
+      <a th:if="${selectedServiceId != null}" th:href="@{/recommendations(serviceId=${selectedServiceId})}">Ajánlott időpontok</a>
+    </div>
+    <p class="empty-state" th:if="${services == null or #lists.isEmpty(services)}">Ehhez a rendelőhöz jelenleg nincs közzétett szolgáltatás.</p>
+  </section>
+  <p><a th:href="@{/providers}">Vissza a szakemberekhez</a></p>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

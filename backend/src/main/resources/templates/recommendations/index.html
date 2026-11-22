@@ -1,1 +1,33 @@
-<!doctype html><html lang="hu"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/application.css"><title>Ajánlások</title></head><body><main><h1>Ajánlott időpontok</h1><article th:each="item:${recommendations}" class="card"><p th:text="${item.reason}"></p></article></main></body></html>
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Ajánlott időpontok')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Személyre szabott keresés</p>
+  <h1>Ajánlott időpontok</h1>
+  <form class="form-stack recommendation-form" th:action="@{/recommendations}" method="get">
+    <label for="service-id">Szolgáltatás</label>
+    <select id="service-id" name="serviceId" required>
+      <option value="">Válasszon szolgáltatást</option>
+      <option th:each="service : ${services}" th:value="${service.id}" th:selected="${service.id == serviceId}" th:text="${service.name}">Szolgáltatás</option>
+    </select>
+    <div class="form-actions"><button type="submit">Ajánlások megtekintése</button></div>
+  </form>
+  <section class="card-grid" th:if="${recommendations != null and !#lists.isEmpty(recommendations)}" aria-label="Ajánlott lehetőségek">
+    <article class="card" th:each="item : ${recommendations}">
+      <h2><a th:href="@{/providers/{id}(id=${item.provider.id},serviceId=${serviceId})}" th:text="${item.provider.displayName}">Szakember</a></h2>
+      <address th:text="${item.provider.address}">Cím</address>
+      <p th:text="${#temporals.format(item.startsAt, 'yyyy. MM. dd. HH:mm')}">Időpont</p>
+      <p class="meta" th:text="${item.reason}">Ajánlás oka</p>
+    </article>
+  </section>
+  <section class="empty-state" th:if="${serviceId != null and (recommendations == null or #lists.isEmpty(recommendations)) and errorMessage == null}">
+    <h2>Most nincs megfelelő ajánlat</h2>
+    <p>Próbáljon később visszatérni, vagy válasszon másik szolgáltatást.</p>
+  </section>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

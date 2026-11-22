@@ -1,0 +1,244 @@
+package hu.medicalappointment.booking.provider.web;
+
+import hu.medicalappointment.booking.availability.application.ManageAvailabilityService;
+import hu.medicalappointment.booking.availability.domain.AvailabilitySlot;
+import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlotJpaRepository;
+import hu.medicalappointment.booking.booking.application.CancelProviderBookingService;
+import hu.medicalappointment.booking.booking.application.CreateBookingService.ConflictException;
+import hu.medicalappointment.booking.booking.domain.Booking;
+import hu.medicalappointment.booking.booking.infrastructure.BookingJpaRepository;
+import hu.medicalappointment.booking.catalog.application.ManageServiceCatalog;
+import hu.medicalappointment.booking.catalog.domain.ServiceOffering;
+import hu.medicalappointment.booking.catalog.infrastructure.ServiceOfferingJpaRepository;
+import hu.medicalappointment.booking.identity.domain.User;
+import hu.medicalappointment.booking.identity.infrastructure.UserJpaRepository;
+import hu.medicalappointment.booking.provider.application.ManageProviderProfileService;
+import hu.medicalappointment.booking.provider.domain.ProviderProfile;
+import hu.medicalappointment.booking.provider.infrastructure.ProviderProfileJpaRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.security.Principal;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@Controller
+public class ProviderPortalViewController {
+ private static final Logger log = LoggerFactory.getLogger(ProviderPortalViewController.class);
+ private final ProviderProfileJpaRepository profiles;
+ private final UserJpaRepository users;
+ private final ServiceOfferingJpaRepository services;
+ private final AvailabilitySlotJpaRepository slots;
+ private final BookingJpaRepository bookings;
+ private final ManageProviderProfileService profileManager;
+ private final ManageServiceCatalog serviceManager;
+ private final ManageAvailabilityService availabilityManager;
+ private final CancelProviderBookingService bookingManager;
+
+ public ProviderPortalViewController(ProviderProfileJpaRepository profiles, UserJpaRepository users,
+     ServiceOfferingJpaRepository services, AvailabilitySlotJpaRepository slots, BookingJpaRepository bookings,
+     ManageProviderProfileService profileManager, ManageServiceCatalog serviceManager,
+     ManageAvailabilityService availabilityManager, CancelProviderBookingService bookingManager) {
+  this.profiles = profiles;
+  this.users = users;
+  this.services = services;
+  this.slots = slots;
+  this.bookings = bookings;
+  this.profileManager = profileManager;
+  this.serviceManager = serviceManager;
+  this.availabilityManager = availabilityManager;
+  this.bookingManager = bookingManager;
+ }
+
+ @GetMapping("/provider/profile")
+ public String editProfile(Principal principal, Model model) {
+  User owner = currentUser(principal);
+  ProviderProfile profile = profiles.findByOwnerUserId(owner.getId()).stream().findFirst()
+      .orElseGet(() -> new ProviderProfile(UUID.randomUUID(), owner.getId()));
+  model.addAttribute("profileForm", ProfileForm.from(profile));
+  model.addAttribute("published", profile.getStatus() == ProviderProfile.Status.PUBLISHED);
+  return "provider/profile-edit";
+ }
+
+ @PostMapping("/provider/profile")
+ public String saveProfile(@ModelAttribute ProfileForm form, Principal principal, RedirectAttributes redirect, Model model) {
+  User owner = currentUser(principal);
+  ProviderProfile profile = profiles.findByOwnerUserId(owner.getId()).stream().findFirst()
+      .orElseGet(() -> new ProviderProfile(UUID.randomUUID(), owner.getId()));
+  profile.update(form.displayName(), form.description(), form.publicContact(), form.address(),
+      form.latitude(), form.longitude(), form.timeZone());
+  try {
+   profileManager.save(owner, profile);
+   redirect.addFlashAttribute("successMessage", "A profil mentése sikerült.");
+   return "redirect:/provider/profile";
+  } catch (IllegalArgumentException exception) {
+   model.addAttribute("profileForm", form);
+   model.addAttribute("published", profile.getStatus() == ProviderProfile.Status.PUBLISHED);
+   model.addAttribute("errorMessage", exception.getMessage());
+   return "provider/profile-edit";
+  }
+ }
+
+ @PostMapping("/provider/profile/publish")
+ public String publishProfile(Principal principal, RedirectAttributes redirect) {
+  User owner = currentUser(principal);
+  ProviderProfile profile = ownProfile(owner);
+  try {
+   profileManager.publish(owner, profile.getId());
+   redirect.addFlashAttribute("successMessage", "A profil közzététele sikerült.");
+  } catch (IllegalArgumentException | IllegalStateException exception) {
+   redirect.addFlashAttribute("errorMessage", exception.getMessage());
+  }
+  return "redirect:/provider/profile";
+ }
+
+ @GetMapping("/provider/services")
+ public String serviceList(Principal principal, Model model) {
+  ProviderProfile profile = ownProfile(currentUser(principal));
+  model.addAttribute("profile", profile);
+  model.addAttribute("services", services.findByProviderProfileId(profile.getId()));
+  return "provider/services";
+ }
+
+ @PostMapping("/provider/services")
+ public String createService(@RequestParam String name, @RequestParam(required = false) String description,
+     @RequestParam Integer durationMinutes, Principal principal, RedirectAttributes redirect) {
+  User owner = currentUser(principal);
+  ProviderProfile profile = ownProfile(owner);
+  try {
+   serviceManager.create(owner.getId(), profile.getId(), name, description, durationMinutes);
+   redirect.addFlashAttribute("successMessage", "A szolgáltatás hozzáadása sikerült.");
+  } catch (IllegalArgumentException exception) {
+   redirect.addFlashAttribute("errorMessage", exception.getMessage());
+  }
+  return "redirect:/provider/services";
+ }
+
+ @GetMapping("/provider/availability")
+ public String availability(Principal principal, Model model) {
+  ProviderProfile profile = ownProfile(currentUser(principal));
+  List<ServiceOffering> providerServices = services.findByProviderProfileId(profile.getId()).stream()
+      .filter(service -> service.getStatus() == ServiceOffering.Status.ACTIVE)
+      .toList();
+  ZoneId providerZone = ZoneId.of(profile.getTimeZone());
+  List<ProviderSlotView> providerSlots = providerServices.stream()
+      .flatMap(service -> slots.findByProviderProfileIdAndServiceIdAndStatus(
+          profile.getId(), service.getId(), AvailabilitySlot.Status.OPEN).stream()
+          .map(slot -> new ProviderSlotView(slot, service,
+              slot.getStartsAt().atZoneSameInstant(providerZone),
+              slot.getEndsAt().atZoneSameInstant(providerZone))))
+      .toList();
+  model.addAttribute("profile", profile);
+  model.addAttribute("services", providerServices);
+  model.addAttribute("slots", providerSlots);
+  return "provider/availability";
+ }
+
+ @PostMapping("/provider/availability")
+ public String createAvailability(@RequestParam UUID serviceId, @RequestParam LocalDateTime startsAt,
+     @RequestParam LocalDateTime endsAt, Principal principal, RedirectAttributes redirect) {
+  User owner = currentUser(principal);
+  ProviderProfile profile = ownProfile(owner);
+  try {
+   ZoneId zone = ZoneId.of(profile.getTimeZone());
+   availabilityManager.create(owner.getId(), profile.getId(), serviceId,
+       startsAt.atZone(zone).toOffsetDateTime(), endsAt.atZone(zone).toOffsetDateTime());
+   redirect.addFlashAttribute("successMessage", "Az időpont megnyitása sikerült.");
+  } catch (ManageAvailabilityService.ConflictException | IllegalArgumentException exception) {
+   redirect.addFlashAttribute("errorMessage", exception.getMessage());
+  }
+  return "redirect:/provider/availability";
+ }
+
+ @PostMapping("/provider/availability/{slotId}/close")
+ public String closeAvailability(@PathVariable UUID slotId, Principal principal, RedirectAttributes redirect) {
+  User owner = currentUser(principal);
+  ProviderProfile profile = ownProfile(owner);
+  try {
+   availabilityManager.close(owner.getId(), profile.getId(), slotId);
+   redirect.addFlashAttribute("successMessage", "Az időpont lezárása sikerült.");
+  } catch (ManageAvailabilityService.ConflictException | SecurityException exception) {
+   redirect.addFlashAttribute("errorMessage", exception.getMessage());
+  }
+  return "redirect:/provider/availability";
+ }
+
+ @GetMapping("/provider/bookings")
+ public String providerBookings(Principal principal, Model model) {
+  List<UUID> profileIds = profiles.findByOwnerUserId(currentUser(principal).getId()).stream()
+      .map(ProviderProfile::getId)
+      .toList();
+  List<ProviderBookingView> providerBookings = bookings.findAll().stream()
+      .filter(booking -> profileIds.contains(booking.getProviderProfileId()))
+      .map(booking -> new ProviderBookingView(booking,
+          profiles.findById(booking.getProviderProfileId()).orElseThrow(),
+          services.findById(serviceIdFor(booking)).orElseThrow()))
+      .toList();
+  model.addAttribute("bookings", providerBookings);
+  return "provider/bookings";
+ }
+
+ @PostMapping("/provider/bookings/{bookingId}/cancel")
+ public String cancelProviderBooking(@PathVariable UUID bookingId,
+     @RequestParam(defaultValue = "PROVIDER_UNAVAILABLE") String reasonCode,
+     Principal principal, RedirectAttributes redirect) {
+  ProviderProfile profile = ownProfile(currentUser(principal));
+  try {
+   bookingManager.cancel(profile.getId(), bookingId, reasonCode);
+   redirect.addFlashAttribute("successMessage", "A foglalás lemondása rögzítve lett.");
+  } catch (ConflictException | SecurityException | IllegalArgumentException exception) {
+   redirect.addFlashAttribute("errorMessage", exception.getMessage());
+  }
+  return "redirect:/provider/bookings";
+ }
+
+ @ExceptionHandler(DataAccessException.class)
+ @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+ public String handleStorageFailure(DataAccessException exception, Model model) {
+  log.error("Unable to load provider portal data", exception);
+  model.addAttribute("errorMessage", "A szolgáltatói adatok most nem érhetők el. Próbálja újra később.");
+  return "error/service-unavailable";
+ }
+ private UUID serviceIdFor(Booking booking) {
+  return slots.findById(booking.getAvailabilitySlotId())
+      .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)).getServiceId();
+ }
+
+ private ProviderProfile ownProfile(User owner) {
+  return profiles.findByOwnerUserId(owner.getId()).stream().findFirst()
+      .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Előbb hozza létre a szolgáltatói profilját."));
+ }
+
+ private User currentUser(Principal principal) {
+  return users.findByEmail(principal.getName())
+      .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+ }
+
+ public record ProfileForm(String displayName, String description, String publicContact, String address,
+     Double latitude, Double longitude, String timeZone) {
+  static ProfileForm from(ProviderProfile profile) {
+   return new ProfileForm(profile.getDisplayName(), profile.getDescription(), profile.getPublicContact(),
+       profile.getAddress(), profile.getLatitude(), profile.getLongitude(), profile.getTimeZone());
+  }
+ }
+
+ public record ProviderSlotView(AvailabilitySlot slot, ServiceOffering service,
+     ZonedDateTime startsAt, ZonedDateTime endsAt) {}
+ public record ProviderBookingView(Booking booking, ProviderProfile profile, ServiceOffering service) {}
+}

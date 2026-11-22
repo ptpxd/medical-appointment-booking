@@ -1,1 +1,31 @@
-<!doctype html><html lang="hu"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Időpontfoglaló</title><link rel="stylesheet" th:href="@{/css/application.css}" href="/css/application.css"></head><body><header><nav><a href="/">Kezdőlap</a></nav></header><main th:fragment="content"></main></body></html>
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title}">Időpontfoglaló</title>
+  <link rel="stylesheet" th:href="@{/css/application.css}">
+  <script defer th:src="@{/js/form-feedback.js}"></script>
+</head>
+<body>
+<header class="site-header" th:fragment="header">
+  <nav class="site-nav" aria-label="Fő navigáció">
+    <a class="brand" th:href="@{/}">Időpontfoglaló</a>
+    <div class="nav-links">
+      <a th:href="@{/providers}">Szakemberek</a>
+      <a th:href="@{/recommendations}">Ajánlások</a>
+      <a th:href="@{/bookings/mine}">Foglalásaim</a>
+      <a th:href="@{/provider/profile}">Szolgáltatóknak</a>
+      <a class="nav-login" th:href="@{/login}">Belépés</a>
+    </div>
+  </nav>
+</header>
+<div th:fragment="feedback" class="page-feedback" aria-live="polite">
+  <p class="notice notice-success" th:if="${successMessage}" th:text="${successMessage}"></p>
+  <p class="notice notice-error" th:if="${errorMessage}" th:text="${errorMessage}"></p>
+</div>
+<footer class="site-footer" th:fragment="footer">
+  <p>Egyszerűbb út az egészségügyi időpontokhoz.</p>
+</footer>
+</body>
+</html>

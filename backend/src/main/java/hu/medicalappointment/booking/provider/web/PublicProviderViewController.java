@@ -1,0 +1,123 @@
+package hu.medicalappointment.booking.provider.web;
+
+import hu.medicalappointment.booking.availability.domain.AvailabilitySlot;
+import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlotJpaRepository;
+import hu.medicalappointment.booking.catalog.application.PublicServiceCatalog;
+import hu.medicalappointment.booking.catalog.domain.ServiceOffering;
+import hu.medicalappointment.booking.provider.domain.ProviderProfile;
+import hu.medicalappointment.booking.provider.infrastructure.ProviderProfileJpaRepository;
+import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.Comparator;
+import java.time.ZonedDateTime;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Controller
+public class PublicProviderViewController {
+ private static final Logger log = LoggerFactory.getLogger(PublicProviderViewController.class);
+ private final ProviderProfileJpaRepository profiles;
+ private final PublicServiceCatalog catalog;
+ private final AvailabilitySlotJpaRepository availability;
+
+ public PublicProviderViewController(ProviderProfileJpaRepository profiles, PublicServiceCatalog catalog,
+     AvailabilitySlotJpaRepository availability) {
+  this.profiles = profiles;
+  this.catalog = catalog;
+  this.availability = availability;
+ }
+
+ @GetMapping("/")
+ public String home(Model model) {
+  model.addAttribute("providers", findProviders(""));
+  return "home";
+ }
+
+ @GetMapping("/providers")
+ public String search(@RequestParam(defaultValue = "") String q, Model model) {
+  model.addAttribute("query", q);
+  model.addAttribute("providers", findProviders(q));
+  return "providers/search";
+ }
+
+ @GetMapping("/providers/{providerId}")
+ public String detail(@PathVariable UUID providerId, @RequestParam(required = false) UUID serviceId, Model model) {
+  ProviderProfile provider = profiles.findById(providerId)
+      .filter(profile -> profile.getStatus() == ProviderProfile.Status.PUBLISHED)
+      .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+  List<ServiceOffering> services = catalog.findForPublishedProvider(providerId);
+  UUID selectedServiceId = serviceId == null && !services.isEmpty() ? services.get(0).getId() : serviceId;
+  if (selectedServiceId != null && services.stream().noneMatch(service -> service.getId().equals(selectedServiceId))) {
+   throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+  }
+  ZoneId providerZone = ZoneId.of(provider.getTimeZone());
+  List<AvailabilityView> openSlots = selectedServiceId == null ? List.of()
+      : availability.findByProviderProfileIdAndServiceIdAndStatus(providerId, selectedServiceId, AvailabilitySlot.Status.OPEN)
+          .stream()
+          .filter(slot -> slot.getStartsAt().isAfter(OffsetDateTime.now()))
+          .sorted(Comparator.comparing(AvailabilitySlot::getStartsAt))
+          .map(slot -> new AvailabilityView(slot.getId(), slot.getStartsAt().atZoneSameInstant(providerZone),
+              slot.getEndsAt().atZoneSameInstant(providerZone), UUID.randomUUID()))
+          .toList();
+  model.addAttribute("provider", provider);
+  model.addAttribute("services", services);
+  model.addAttribute("selectedServiceId", selectedServiceId);
+  model.addAttribute("availabilitySlots", openSlots);
+  return "providers/detail";
+ }
+
+ @ExceptionHandler(DataAccessException.class)
+ @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+ public String handleDataAccessFailure(DataAccessException exception, HttpServletRequest request, Model model) {
+  log.error("Unable to load public provider view", exception);
+  model.addAttribute("errorMessage", "A keresés most nem érhető el. Kérjük, próbálja újra később.");
+  model.addAttribute("providers", List.of());
+  model.addAttribute("query", request.getParameter("q"));
+  return "/".equals(request.getRequestURI()) ? "home" : "providers/search";
+ }
+
+ private List<ProviderCard> findProviders(String query) {
+  String normalizedQuery = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+  Map<UUID, List<ServiceOffering>> servicesByProvider = catalog.findForPublishedProviders().stream()
+      .collect(Collectors.groupingBy(ServiceOffering::getProviderProfileId));
+
+  return profiles.findByStatus(ProviderProfile.Status.PUBLISHED).stream()
+      .map(provider -> new ProviderCard(provider, servicesByProvider.getOrDefault(provider.getId(), List.of())))
+      .filter(card -> matches(card, normalizedQuery))
+      .toList();
+ }
+
+ private boolean matches(ProviderCard card, String query) {
+  if (query.isEmpty()) return true;
+  ProviderProfile provider = card.provider();
+  if (contains(provider.getDisplayName(), query)
+      || contains(provider.getAddress(), query)
+      || contains(provider.getDescription(), query)) return true;
+  return card.services().stream().anyMatch(service ->
+      contains(service.getName(), query) || contains(service.getDescription(), query));
+ }
+
+ private boolean contains(String value, String query) {
+  return value != null && value.toLowerCase(Locale.ROOT).contains(query);
+ }
+
+ public record ProviderCard(ProviderProfile provider, List<ServiceOffering> services) {}
+ public record AvailabilityView(UUID id, ZonedDateTime startsAt, ZonedDateTime endsAt, UUID idempotencyKey) {}
+}

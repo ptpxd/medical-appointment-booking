@@ -1,1 +1,26 @@
-<div id="provider-map" aria-label="Szolgáltató térképe"></div><p th:text="${provider.address}">Szöveges cím</p><link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"><script src="https://unpkg.com/leaflet/dist/leaflet.js"></script><script th:src="@{/js/provider-map.js}" src="/js/provider-map.js"></script>
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rendelő helyszíne</title>
+  <link rel="stylesheet" th:href="@{/css/application.css}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css">
+</head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Helyszín</p>
+  <h1 th:text="${provider.displayName}">Szolgáltató</h1>
+  <address th:text="${provider.address}">Szöveges cím</address>
+  <div id="provider-map" role="img" aria-label="Szolgáltató térképe"
+       th:attr="data-latitude=${provider.latitude},data-longitude=${provider.longitude},data-address=${provider.address}"></div>
+  <p class="muted" th:if="${!hasCoordinates}">A helyszín térképen nem jeleníthető meg; a cím fent olvasható.</p>
+  <p><a th:href="@{/providers/{id}(id=${provider.id})}">Vissza a szolgáltató adataihoz</a></p>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+<script defer src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script defer th:src="@{/js/provider-map.js}"></script>
+</body>
+</html>

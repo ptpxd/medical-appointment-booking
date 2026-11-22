@@ -1,1 +1,40 @@
-<!doctype html><html lang="hu"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/application.css"><title>Elérhetőség</title></head><body><main><h1>Szabad időpontok</h1><article th:each="slot:${slots}" class="card"><span th:text="${slot.startsAt}"></span></article></main></body></html>
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Elérhetőségek kezelése')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Szolgáltatói felület</p>
+  <h1>Foglalható időpontok</h1>
+  <p th:if="${services == null or #lists.isEmpty(services)}" class="notice">Előbb hozzon létre legalább egy aktív szolgáltatást.</p>
+  <form class="form-stack" th:if="${services != null and !#lists.isEmpty(services)}" th:action="@{/provider/availability}" method="post">
+    <label for="availability-service">Szolgáltatás
+      <select id="availability-service" name="serviceId" required>
+        <option th:each="service : ${services}" th:value="${service.id}" th:text="${service.name}">Szolgáltatás</option>
+      </select>
+    </label>
+    <label for="starts-at">Kezdés (helyi idő szerint)
+      <input id="starts-at" name="startsAt" type="datetime-local" required>
+    </label>
+    <label for="ends-at">Befejezés (helyi idő szerint)
+      <input id="ends-at" name="endsAt" type="datetime-local" required>
+    </label>
+    <p class="meta" th:text="|Időzóna: ${profile.timeZone}|">Időzóna</p>
+    <div class="form-actions"><button type="submit">Időpont megnyitása</button></div>
+  </form>
+  <section class="card-grid" th:if="${slots != null and !#lists.isEmpty(slots)}" aria-label="Nyitott időpontok">
+    <article class="card" th:each="entry : ${slots}">
+      <h2 th:text="${entry.service.name}">Szolgáltatás</h2>
+      <p th:text="${#temporals.format(entry.startsAt, 'yyyy. MM. dd. HH:mm')}">Kezdés</p>
+      <p class="meta" th:text="${#temporals.format(entry.endsAt, 'yyyy. MM. dd. HH:mm')}">Befejezés</p>
+      <form th:action="@{/provider/availability/{id}/close(id=${entry.slot.id})}" method="post">
+        <button type="submit">Időpont lezárása</button>
+      </form>
+    </article>
+  </section>
+  <p class="empty-state" th:if="${slots == null or #lists.isEmpty(slots)}">Nincs nyitott időpont.</p>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

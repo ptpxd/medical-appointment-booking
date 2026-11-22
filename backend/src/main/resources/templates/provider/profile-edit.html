@@ -1,1 +1,48 @@
-<!doctype html><html lang="hu"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/application.css"><title>Profil szerkesztése</title></head><body><main><h1>Szolgáltatói profil</h1><form method="post"><label>Megnevezés<input name="displayName"></label><label>Leírás<textarea name="description"></textarea></label><label>Cím<input name="address"></label><button>Mentés</button></form></main></body></html>
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Szolgáltatói profil')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Szolgáltatói felület</p>
+  <h1>Profil és rendelő</h1>
+  <p class="muted" th:if="${published}">A profil közzétett állapotú. Módosítás után ellenőrizze a nyilvános megjelenést.</p>
+  <form class="form-stack" th:action="@{/provider/profile}" th:object="${profileForm}" method="post">
+    <label for="display-name">Név vagy rendelő megnevezése
+      <input id="display-name" th:field="*{displayName}" maxlength="160" required>
+    </label>
+    <label for="description">Bemutatkozás
+      <textarea id="description" th:field="*{description}" maxlength="4000"></textarea>
+    </label>
+    <label for="public-contact">Nyilvános kapcsolat
+      <input id="public-contact" th:field="*{publicContact}" maxlength="240">
+    </label>
+    <label for="address">Rendelő címe
+      <input id="address" th:field="*{address}" maxlength="500" required>
+    </label>
+    <div class="form-grid">
+      <label for="latitude">Szélességi koordináta
+        <input id="latitude" th:field="*{latitude}" type="number" min="-90" max="90" step="any">
+      </label>
+      <label for="longitude">Hosszúsági koordináta
+        <input id="longitude" th:field="*{longitude}" type="number" min="-180" max="180" step="any">
+      </label>
+    </div>
+    <label for="time-zone">Időzóna (IANA)
+      <input id="time-zone" th:field="*{timeZone}" required placeholder="Europe/Budapest">
+    </label>
+    <div class="form-actions"><button type="submit">Profil mentése</button></div>
+  </form>
+  <form th:if="${published == false}" th:action="@{/provider/profile/publish}" method="post" class="form-actions">
+    <button type="submit">Profil közzététele</button>
+  </form>
+  <nav class="provider-tools" aria-label="Szolgáltatói feladatok">
+    <a th:href="@{/provider/services}">Szolgáltatások kezelése</a>
+    <a th:href="@{/provider/availability}">Elérhetőségek kezelése</a>
+    <a th:href="@{/provider/bookings}">Foglalások megtekintése</a>
+  </nav>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

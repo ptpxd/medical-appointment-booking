@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('A szolgáltatás átmenetileg nem érhető el')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Átmeneti hiba</p>
+  <h1>Az adatok most nem tölthetők be.</h1>
+  <p>Kérjük, próbálja újra később. Mentési hiba esetén ellenőrizze az adatokat, mielőtt újra próbálkozik.</p>
+  <a class="button" th:href="@{/}">Vissza a kezdőlapra</a>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

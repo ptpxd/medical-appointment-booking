@@ -1,1 +1,35 @@
-<!doctype html><html lang="hu"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/application.css"><title>Szolgáltatókereső</title></head><body><main><h1>Szolgáltatók</h1><section th:each="provider:${providers}" class="card"><h2 th:text="${provider.displayName}">Szolgáltató</h2><p th:text="${provider.address}">Cím</p></section></main></body></html>
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Szakemberkereső')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Keresés</p>
+  <h1>Szakemberek és szolgáltatások</h1>
+  <form class="search-form" th:action="@{/providers}" method="get" role="search">
+    <label class="visually-hidden" for="provider-query">Keresés név, cím vagy szolgáltatás szerint</label>
+    <input id="provider-query" name="q" type="search" th:value="${query}" placeholder="Név, cím vagy szolgáltatás">
+    <button type="submit">Keresés</button>
+  </form>
+
+  <p class="muted" th:if="${query != null and !query.isBlank()}" th:text="|Keresés erre: ${query}|">Keresési feltétel</p>
+  <section th:if="${providers != null and !#lists.isEmpty(providers)}" class="card-grid" aria-label="Keresési találatok">
+    <article class="card" th:each="entry : ${providers}">
+      <h2><a th:href="@{/providers/{id}(id=${entry.provider.id})}" th:text="${entry.provider.displayName}">Szakember neve</a></h2>
+      <p class="muted" th:text="${entry.provider.address}">Rendelő címe</p>
+      <p th:if="${entry.provider.description != null}" th:text="${entry.provider.description}">Bemutatkozás</p>
+      <ul th:if="${!#lists.isEmpty(entry.services)}" aria-label="Szolgáltatások">
+        <li th:each="service : ${entry.services}" th:text="${service.name}">Szolgáltatás</li>
+      </ul>
+      <a class="button" th:href="@{/providers/{id}(id=${entry.provider.id})}">Részletek és időpontok</a>
+    </article>
+  </section>
+  <section class="empty-state" th:if="${errorMessage == null and (providers == null or #lists.isEmpty(providers))}" aria-live="polite">
+    <h2>Most nincs találat</h2>
+    <p>Próbáljon másik nevet vagy szolgáltatást keresni, vagy nézzen vissza később.</p>
+  </section>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>
