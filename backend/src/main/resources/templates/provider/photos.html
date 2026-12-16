@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Rendelőfotók')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Szolgáltatói felület</p>
+  <h1>Rendelőfotók</h1>
+  <p class="muted" th:text="|Legfeljebb ${maxPhotos} kép, egyenként legfeljebb 5 MB (JPEG, PNG vagy WebP). A képek a közzétett profilon, az itt beállított sorrendben jelennek meg.|">Korlátok</p>
+  <p class="meta">Tipp: a telefonnal készült képek helyadatot (GPS) is tartalmazhatnak; feltöltés előtt érdemes eltávolítani.</p>
+  <section class="photo-gallery provider-photos" th:if="${!#lists.isEmpty(photos)}" aria-label="Feltöltött képek">
+    <figure th:each="photo, iter : ${photos}">
+      <img loading="lazy" th:src="@{/provider/photos/{id}/image(id=${photo.id})}"
+           th:alt="${photo.caption != null ? photo.caption : 'A rendelő fotója'}">
+      <figcaption th:if="${photo.caption != null}" th:text="${photo.caption}">Képaláírás</figcaption>
+      <div class="photo-actions">
+        <form th:unless="${iter.first}" th:action="@{/provider/photos/{id}/move(id=${photo.id})}" method="post">
+          <input type="hidden" name="direction" value="up"><button type="submit" aria-label="Előrébb">↑</button>
+        </form>
+        <form th:unless="${iter.last}" th:action="@{/provider/photos/{id}/move(id=${photo.id})}" method="post">
+          <input type="hidden" name="direction" value="down"><button type="submit" aria-label="Hátrébb">↓</button>
+        </form>
+        <form th:action="@{/provider/photos/{id}/delete(id=${photo.id})}" method="post">
+          <button type="submit">Törlés</button>
+        </form>
+      </div>
+    </figure>
+  </section>
+  <section class="empty-state" th:if="${#lists.isEmpty(photos)}"><p>Még nincs feltöltött kép.</p></section>
+  <section aria-labelledby="upload-heading" th:if="${#lists.size(photos) < maxPhotos}">
+    <h2 id="upload-heading">Új kép feltöltése</h2>
+    <form class="form-stack" th:action="@{/provider/photos}" method="post" enctype="multipart/form-data">
+      <label for="photo-file">Képfájl
+        <input id="photo-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required>
+      </label>
+      <label for="photo-caption">Képaláírás (nem kötelező)
+        <input id="photo-caption" name="caption" maxlength="200" placeholder="Pl. Váróterem">
+      </label>
+      <div class="form-actions"><button type="submit">Feltöltés</button></div>
+    </form>
+  </section>
+  <p><a th:href="@{/provider/profile}">Vissza a profilhoz</a></p>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

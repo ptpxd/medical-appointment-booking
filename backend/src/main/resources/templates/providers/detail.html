@@ -8,6 +8,13 @@
   <p class="eyebrow">Szolgáltatói profil</p>
   <h1 th:text="${provider.displayName}">Szakember neve</h1>
   <p th:if="${provider.description != null}" th:text="${provider.description}">Bemutatkozás</p>
+  <section class="photo-gallery" th:if="${photos != null and !#lists.isEmpty(photos)}" aria-label="A rendelő fotói">
+    <figure th:each="photo : ${photos}">
+      <img loading="lazy" th:src="@{/providers/{p}/photos/{id}(p=${provider.id},id=${photo.id})}"
+           th:alt="${photo.caption != null ? photo.caption : 'A rendelő fotója'}">
+      <figcaption th:if="${photo.caption != null}" th:text="${photo.caption}">Képaláírás</figcaption>
+    </figure>
+  </section>
   <section class="card" aria-labelledby="location-heading">
     <h2 id="location-heading">Rendelő</h2>
     <address th:text="${provider.address}">Rendelő címe</address>

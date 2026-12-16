@@ -115,3 +115,9 @@ label.checkbox input { width: auto; margin-top: .25rem; }
 fieldset.rating-input { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .75rem; }
 fieldset.rating-input label { display: flex; gap: .3rem; align-items: center; font-weight: normal; }
 fieldset.rating-input input { width: auto; }
+.photo-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 1rem; margin: 1rem 0; }
+.photo-gallery figure { margin: 0; }
+.photo-gallery img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: .35rem; border: 1px solid var(--line); }
+.photo-gallery figcaption { font-size: .9rem; margin-top: .3rem; }
+.photo-actions { display: flex; gap: .4rem; margin-top: .4rem; }
+.photo-actions form { margin: 0; }

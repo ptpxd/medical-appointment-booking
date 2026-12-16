@@ -5,6 +5,7 @@ import hu.medicalappointment.booking.availability.domain.AvailabilitySlot;
 import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlotJpaRepository;
 import hu.medicalappointment.booking.catalog.application.PublicServiceCatalog;
 import hu.medicalappointment.booking.catalog.domain.ServiceOffering;
+import hu.medicalappointment.booking.provider.application.ManageProviderPhotos;
 import hu.medicalappointment.booking.provider.domain.ProviderProfile;
 import hu.medicalappointment.booking.review.application.ReviewService;
 import hu.medicalappointment.booking.provider.infrastructure.ProviderProfileJpaRepository;
@@ -40,16 +41,18 @@ public class PublicProviderViewController {
  private final AvailabilitySlotJpaRepository availability;
  private final boolean guestBookingEnabled;
  private final ReviewService reviews;
+ private final ManageProviderPhotos photos;
 
  public PublicProviderViewController(ProviderProfileJpaRepository profiles, PublicServiceCatalog catalog,
      AvailabilitySlotJpaRepository availability,
      @org.springframework.beans.factory.annotation.Value("${booking.guest-bookings.enabled:false}") boolean guestBookingEnabled,
-     ReviewService reviews) {
+     ReviewService reviews, ManageProviderPhotos photos) {
   this.profiles = profiles;
   this.catalog = catalog;
   this.availability = availability;
   this.guestBookingEnabled = guestBookingEnabled;
   this.reviews = reviews;
+  this.photos = photos;
  }
 
  @GetMapping("/")
@@ -95,6 +98,7 @@ public class PublicProviderViewController {
   model.addAttribute("availabilitySlots", openSlots);
   model.addAttribute("guestBookingEnabled", guestBookingEnabled);
   model.addAttribute("bookingKey", UUID.randomUUID());
+  model.addAttribute("photos", photos.list(providerId));
   model.addAttribute("reviewsEnabled", reviews.isAvailable());
   model.addAttribute("reviews", reviews.publicReviews(providerId));
   model.addAttribute("rating", reviews.ratings(List.of(providerId)).get(providerId));

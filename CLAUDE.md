@@ -11,7 +11,7 @@ Ezt a fájlt a Claude Code minden munkamenet elején automatikusan beolvassa. Id
 | Modul | Felelősség |
 |---|---|
 | `identity` | Fiókok (PATIENT/PROVIDER/OPERATOR), belépés, regisztráció, szolgáltatói jóváhagyás, jelszó-visszaállítás, rate limit |
-| `provider` | Szolgáltatói profil (rendelő), nyilvános kereső, részletoldal, térkép, szolgáltatói portál (`ProviderPortalViewController`) |
+| `provider` | Szolgáltatói profil (rendelő), nyilvános kereső, részletoldal, térkép, rendelőfotók (`booking.uploads.dir`), szolgáltatói portál (`ProviderPortalViewController`) |
 | `location` | Magyar településlista (V13, GeoNames), településfeloldás és javaslat-API (`/api/settlements`) |
 | `catalog` | Szolgáltatások (`ServiceOffering`) és ellátáskategóriák (`ServiceCategory`) |
 | `availability` | Időpontok (slotok): OPEN/BOOKED/CLOSED |
@@ -63,7 +63,7 @@ Dev fiókok: `provider@example.test` (szolgáltató) és `patient@example.test` 
 - [x] Településlista; a profilon cím koordináta és időzóna nélkül; ajánlásnál településválasztó sugár helyett
 - [x] Vendégfoglalás e-mail-megerősítéssel; a páciens-belépés megszűnik
 - [x] Vélemények (becenév, e-mail-megerősítés, moderálás)
-- [ ] Rendelőfotók feltöltése és galéria
+- [x] Rendelőfotók feltöltése és galéria
 
 A további, nem az ötletlistából származó hiányok (üzemeltetés, tesztek, API) a `KODFELDERITES_ES_HIANYLISTA.md`-ben vannak.
 

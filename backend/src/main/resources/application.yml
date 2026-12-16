@@ -7,6 +7,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   flyway:
     enabled: true
   rabbitmq:
@@ -23,6 +27,8 @@ spring:
 server:
   port: 8080
   forward-headers-strategy: none
+  tomcat:
+    max-swallow-size: 10MB
 
 booking:
   recommendations:
@@ -36,6 +42,8 @@ booking:
     username: ${BOOKING_MAIL_USERNAME:}
     password: ${BOOKING_MAIL_PASSWORD:}
     require-tls: ${BOOKING_MAIL_REQUIRE_TLS:true}
+  uploads:
+    dir: ${BOOKING_UPLOADS_DIR:./data/uploads}
   guest-bookings:
     enabled: ${BOOKING_GUEST_BOOKINGS_ENABLED:false}
     hold-minutes: ${BOOKING_GUEST_HOLD_MINUTES:30}

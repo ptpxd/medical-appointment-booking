@@ -88,6 +88,10 @@ A `dev` profil a vendégfoglalást, az értesítéseket és a Mailpitet (`localh
 
 Véleményt (becenév, 1–5 csillag, szöveg) az írhat, akinek az adott szakembernél megerősített, már elmúlt foglalása volt; a foglaláskor használt e-mail címet kell megadnia. A válasz mindig azonos, megerősítő levél csak jogosult címre megy ki; a vélemény a levélben kapott hivatkozással, 48 órán belül megerősítve jelenik meg, kizárólag a becenévvel. Szakemberenként e-mail címenként egy vélemény látszik: az újabb megerősített vélemény felváltja a régit. A szakember a **Vélemények** oldalon jelentheti a nem megfelelőt, a kezelő a **Vélemények moderálása** oldalon (`/operator/reviews`) elrejtheti vagy visszaállíthatja. A funkció a vendégfoglalással azonos beállításokat (levelezés, hivatkozás-aláírás) használja.
 
+
+### Rendelőfotók
+
+A szakember a **Profil és rendelő → Rendelőfotók** oldalon legfeljebb 10 képet tölthet fel (JPEG, PNG vagy WebP, egyenként legfeljebb 5 MB), képaláírással, sorrendbe tehetően. A típust a rendszer a fájl tartalmából állapítja meg; a feltöltött fájlnevet nem használja. A képek csak közzétett profilnál érhetők el nyilvánosan. A fájlok a `BOOKING_UPLOADS_DIR` mappában (alapértelmezés: `./data/uploads`, a `backend` könyvtárhoz képest) vannak, az adatbázisban csak a metaadatuk; **a mentésnek ezt a mappát is tartalmaznia kell**, és visszaállításkor az adatbázissal azonos időpontú állapotot kell visszatenni. A képek helyadatát (EXIF) a rendszer nem távolítja el.
 ### Gépi API
 
 A `specs/001-medical-appointment-booking/contracts/openapi.yaml` tartalmazza a végpontokat és válaszokat. A nyilvános szolgáltatókeresés szöveg, szolgáltatás és koordinátapár szerinti szűrést támogat; a megadott sugárhoz koordinátapár szükséges. A foglalás és a szolgáltatói műveletek szerepkörös munkamenetet és CSRF-tokent igényelnek. API-névtérben hitelesítés hiányában 401, hibás jogosultságnál vagy CSRF-tokennél 403 a válasz; a böngészős oldalakon megmarad a bejelentkezési átirányítás.
@@ -127,7 +131,7 @@ Ez még nem éles telepítési jóváhagyás: az adott külső levelezővel vég
 
 ### Mentés, migráció és visszaállítás
 
-A mentést jogosult kezelő, PostgreSQL 17 klienssel készítse a kijelölt adatbázisról; a hitelesítést például védett `PGPASSFILE`-lal biztosítsa, a fájlt pedig titkosítva, hozzáférés- és megőrzési szabállyal tárolja. A `pg_dump` bináris kimenetét PowerShellben ne irányítsa szöveges átirányítással:
+A feltöltött rendelőfotók mappáját (`BOOKING_UPLOADS_DIR`) az adatbázissal együtt mentse. A mentést jogosult kezelő, PostgreSQL 17 klienssel készítse a kijelölt adatbázisról; a hitelesítést például védett `PGPASSFILE`-lal biztosítsa, a fájlt pedig titkosítva, hozzáférés- és megőrzési szabállyal tárolja. A `pg_dump` bináris kimenetét PowerShellben ne irányítsa szöveges átirányítással:
 
 ```powershell
 pg_dump --host=127.0.0.1 --port=5432 --username=booking --format=custom --file="C:\backup\booking.dump" booking
