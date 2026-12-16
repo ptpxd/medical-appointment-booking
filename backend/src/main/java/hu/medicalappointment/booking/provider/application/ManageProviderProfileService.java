@@ -25,6 +25,10 @@ public class ManageProviderProfileService {
   if (!Objects.equals(owner.getId(), stored.getOwnerUserId())) throw new SecurityException("Profile owner mismatch");
   stored.update(profile.getDisplayName(), profile.getDescription(), profile.getPublicContact(), profile.getAddress(),
       profile.getLatitude(), profile.getLongitude(), profile.getTimeZone());
+  if (profile.getSettlementId() != null) {
+   stored.locate(profile.getSettlementId(), profile.getStreetAddress(), profile.getAddress(),
+       profile.getLatitude(), profile.getLongitude());
+  }
   return stored;
  }
 
@@ -44,17 +48,18 @@ public class ManageProviderProfileService {
  }
 
  public void validate(ProviderProfile p){
-  if(p.getDisplayName()==null||p.getDisplayName().isBlank()||p.getDisplayName().length()>160) throw new IllegalArgumentException("displayName must be 1-160 characters");
-  if(p.getDescription()!=null&&p.getDescription().length()>4000) throw new IllegalArgumentException("description must be at most 4000 characters");
-  if(p.getPublicContact()!=null&&p.getPublicContact().length()>240) throw new IllegalArgumentException("publicContact must be at most 240 characters");
-  if(p.getAddress()==null||p.getAddress().isBlank()||p.getAddress().length()>500) throw new IllegalArgumentException("address must be 1-500 characters");
-  if(p.getLatitude()!=null&&(!Double.isFinite(p.getLatitude())||p.getLatitude()<-90||p.getLatitude()>90)) throw new IllegalArgumentException("Invalid latitude");
-  if(p.getLongitude()!=null&&(!Double.isFinite(p.getLongitude())||p.getLongitude()<-180||p.getLongitude()>180)) throw new IllegalArgumentException("Invalid longitude");
-  if(p.getTimeZone()==null||p.getTimeZone().isBlank()) throw new IllegalArgumentException("timeZone required");
-  try{ZoneId.of(p.getTimeZone());}catch(Exception e){throw new IllegalArgumentException("Invalid IANA timeZone");}
+  if(p.getDisplayName()==null||p.getDisplayName().isBlank()||p.getDisplayName().length()>160) throw new IllegalArgumentException("A név kötelező, legfeljebb 160 karakter.");
+  if(p.getDescription()!=null&&p.getDescription().length()>4000) throw new IllegalArgumentException("A bemutatkozás legfeljebb 4000 karakter lehet.");
+  if(p.getPublicContact()!=null&&p.getPublicContact().length()>240) throw new IllegalArgumentException("A nyilvános kapcsolat legfeljebb 240 karakter lehet.");
+  if(p.getAddress()==null||p.getAddress().isBlank()||p.getAddress().length()>500) throw new IllegalArgumentException("A cím kötelező, legfeljebb 500 karakter.");
+  if(p.getStreetAddress()!=null&&p.getStreetAddress().length()>300) throw new IllegalArgumentException("Az utcacím legfeljebb 300 karakter lehet.");
+  if(p.getLatitude()!=null&&(!Double.isFinite(p.getLatitude())||p.getLatitude()<-90||p.getLatitude()>90)) throw new IllegalArgumentException("Érvénytelen szélességi koordináta.");
+  if(p.getLongitude()!=null&&(!Double.isFinite(p.getLongitude())||p.getLongitude()<-180||p.getLongitude()>180)) throw new IllegalArgumentException("Érvénytelen hosszúsági koordináta.");
+  if(p.getTimeZone()==null||p.getTimeZone().isBlank()) throw new IllegalArgumentException("Az időzóna kötelező.");
+  try{ZoneId.of(p.getTimeZone());}catch(Exception e){throw new IllegalArgumentException("Érvénytelen időzóna.");}
  }
 
  public static class IncompleteProfileException extends IllegalStateException {
-  public IncompleteProfileException() { super("Complete profile required"); }
+  public IncompleteProfileException() { super("Közzététel előtt mentse a profilt névvel és címmel."); }
  }
 }

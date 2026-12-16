@@ -38,7 +38,7 @@
           <input type="hidden" name="availabilitySlotId" th:value="${slot.id}">
           <input type="hidden" name="idempotencyKey" th:value="${slot.idempotencyKey}">
           <p th:text="${#temporals.format(slot.startsAt, 'yyyy. MM. dd. HH:mm')}">Időpont</p>
-          <p class="meta" th:text="${provider.timeZone}">Időzóna</p>
+          <p class="meta" th:if="${provider.timeZone != 'Europe/Budapest'}" th:text="${provider.timeZone}">Időzóna</p>
           <button type="submit">Időpont lefoglalása</button>
         </form>
       </div>

@@ -4,6 +4,8 @@ import hu.medicalappointment.booking.catalog.application.PublicServiceCatalog;
 import jakarta.servlet.http.HttpServletResponse;
 import hu.medicalappointment.booking.catalog.domain.ServiceOffering;
 import hu.medicalappointment.booking.catalog.infrastructure.ServiceCategoryJpaRepository;
+import hu.medicalappointment.booking.location.application.SettlementDirectory;
+import hu.medicalappointment.booking.location.domain.Settlement;
 import hu.medicalappointment.booking.provider.domain.ProviderProfile;
 import hu.medicalappointment.booking.provider.infrastructure.ProviderProfileJpaRepository;
 import hu.medicalappointment.booking.recommendation.application.RecommendAppointmentsService;
@@ -38,13 +40,16 @@ public class RecommendationViewController {
  private final PublicServiceCatalog catalog;
  private final ProviderProfileJpaRepository profiles;
  private final ServiceCategoryJpaRepository categories;
+ private final SettlementDirectory settlements;
 
  public RecommendationViewController(RecommendAppointmentsService recommendations,
-     PublicServiceCatalog catalog, ProviderProfileJpaRepository profiles, ServiceCategoryJpaRepository categories) {
+     PublicServiceCatalog catalog, ProviderProfileJpaRepository profiles, ServiceCategoryJpaRepository categories,
+     SettlementDirectory settlements) {
   this.recommendations = recommendations;
   this.catalog = catalog;
   this.profiles = profiles;
   this.categories = categories;
+  this.settlements = settlements;
  }
 
  /**
@@ -58,16 +63,14 @@ public class RecommendationViewController {
      @RequestParam(required = false) String from,
      @RequestParam(required = false) String to,
      @RequestParam(required = false) String search,
-     @RequestParam(defaultValue = "47.4979") double latitude,
-     @RequestParam(defaultValue = "19.0402") double longitude,
+     @RequestParam(required = false) String settlement,
      @RequestParam(defaultValue = "500") double radiusKm, Model model, HttpServletResponse response) {
   model.addAttribute("searched", false);
   model.addAttribute("categoryId", categoryId);
   model.addAttribute("from", from);
   model.addAttribute("to", to);
-  model.addAttribute("latitude", latitude);
-  model.addAttribute("longitude", longitude);
-  model.addAttribute("radiusKm", radiusKm);
+  model.addAttribute("settlement", settlement);
+  model.addAttribute("radiusKm", (int) radiusKm);
   model.addAttribute("recommendations", List.of());
   List<ServiceOffering> services = List.of();
   try {
@@ -88,6 +91,15 @@ public class RecommendationViewController {
     model.addAttribute("errorMessage", "Válasszon egy ellátáskategóriát az ajánlások megtekintéséhez.");
     return "recommendations/index";
    }
+   Settlement origin;
+   try {
+    origin = settlements.resolve(settlement);
+   } catch (IllegalArgumentException exception) {
+    model.addAttribute("errorMessage", exception.getMessage());
+    return "recommendations/index";
+   }
+   double latitude = origin.getLatitude();
+   double longitude = origin.getLongitude();
    OffsetDateTime fromTime = startOfDay(from);
    OffsetDateTime toTime = endOfDay(to);
    if (fromTime != null && toTime != null

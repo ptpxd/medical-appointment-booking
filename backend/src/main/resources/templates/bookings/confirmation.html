@@ -10,7 +10,7 @@
   <section class="card" th:if="${entry != null}">
     <h2 th:text="${entry.provider.displayName}">Szakember</h2>
     <p th:text="${entry.service.name}">Szolgáltatás</p>
-    <p th:text="|${#temporals.format(entry.startsAt, 'yyyy. MM. dd. HH:mm')} (${entry.provider.timeZone})|">Időpont</p>
+    <p th:text="${#temporals.format(entry.startsAt, 'yyyy. MM. dd. HH:mm') + (entry.provider.timeZone == 'Europe/Budapest' ? '' : ' (' + entry.provider.timeZone + ')')}">Időpont</p>
     <p th:text="${entry.booking.status}">Állapot</p>
     <address th:text="${entry.provider.address}">Cím</address>
   </section>

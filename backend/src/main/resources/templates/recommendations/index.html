@@ -14,19 +14,22 @@
       <option th:each="category : ${categories}" th:value="${category.id}" th:selected="${category.id == categoryId}"
               th:text="${category.name}">Kategória</option>
     </select>
-    <label for="latitude">Szélességi fok</label>
-    <input id="latitude" name="latitude" type="number" step="any" min="-90" max="90" th:value="${latitude}" required>
-    <label for="longitude">Hosszúsági fok</label>
-    <input id="longitude" name="longitude" type="number" step="any" min="-180" max="180" th:value="${longitude}" required>
-    <label for="radius">Keresési sugár (km)</label>
-    <input id="radius" name="radiusKm" type="number" step="any" min="1" max="500" th:value="${radiusKm}" required>
+    <label for="settlement">Honnan keres? (település)</label>
+    <input id="settlement" name="settlement" th:value="${settlement}" list="settlement-options" autocomplete="off"
+           maxlength="130" required placeholder="Kezdje el gépelni, pl. Budapest" th:attr="data-settlement-autocomplete=@{/api/settlements}">
+    <datalist id="settlement-options"></datalist>
+    <label for="radius">Legfeljebb ilyen messze</label>
+    <select id="radius" name="radiusKm">
+      <option th:each="option : ${ {10, 25, 50, 100, 500} }" th:value="${option}" th:selected="${option == radiusKm}"
+              th:text="${option == 500 ? 'Bárhol az országban' : option + ' km-en belül'}">Távolság</option>
+    </select>
     <label for="from">Első nap (nem kötelező)</label>
     <input id="from" name="from" type="date" th:value="${from}">
     <label for="to">Utolsó nap (nem kötelező)</label>
     <input id="to" name="to" type="date" th:value="${to}">
     <p class="meta">Üresen hagyva a következő egy év időpontjai közül ajánlunk.</p>
     <input type="hidden" name="search" value="1">
-    <p class="meta">A rangsor a megadott helytől mért távolságot és az időpont kezdetét veszi figyelembe.</p>
+    <p class="meta">A találatok a választott településtől mért távolság, majd az időpont szerint rendeződnek.</p>
     <div class="form-actions"><button type="submit">Ajánlások megtekintése</button></div>
   </form>
   <section class="card-grid" th:if="${recommendations != null and !#lists.isEmpty(recommendations)}" aria-label="Ajánlott lehetőségek">
@@ -34,7 +37,7 @@
       <h2><a th:href="@{/providers/{id}(id=${item.provider.id},serviceId=${item.serviceId})}" th:text="${item.provider.displayName}">Szakember</a></h2>
       <p th:text="${item.serviceName}">Ellátás</p>
       <address th:text="${item.provider.address}">Cím</address>
-      <p th:text="|${#temporals.format(item.startsAt, 'yyyy. MM. dd. HH:mm')} (${item.provider.timeZone})|">Időpont</p>
+      <p th:text="${#temporals.format(item.startsAt, 'yyyy. MM. dd. HH:mm') + (item.provider.timeZone == 'Europe/Budapest' ? '' : ' (' + item.provider.timeZone + ')')}">Időpont</p>
       <p class="meta" th:text="${item.reason}">Ajánlás oka</p>
     </article>
   </section>
@@ -44,5 +47,6 @@
   </section>
 </main>
 <footer th:replace="~{layout :: footer}"></footer>
+<script defer th:src="@{/js/settlement-autocomplete.js}"></script>
 </body>
 </html>

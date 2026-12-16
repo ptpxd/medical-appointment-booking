@@ -20,7 +20,7 @@
     <label for="ends-at">Befejezés (helyi idő szerint)
       <input id="ends-at" name="endsAt" type="datetime-local" required>
     </label>
-    <p class="meta" th:text="|Időzóna: ${profile.timeZone}|">Időzóna</p>
+    <p class="meta" th:if="${profile.timeZone != 'Europe/Budapest'}" th:text="|Időzóna: ${profile.timeZone}|">Időzóna</p>
     <div class="form-actions"><button type="submit">Időpont megnyitása</button></div>
   </form>
   <section class="card-grid" th:if="${slots != null and !#lists.isEmpty(slots)}" aria-label="Nyitott időpontok">

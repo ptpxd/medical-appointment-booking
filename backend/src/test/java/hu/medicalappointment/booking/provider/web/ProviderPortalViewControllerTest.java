@@ -1,5 +1,7 @@
 package hu.medicalappointment.booking.provider.web;
 
+import hu.medicalappointment.booking.location.application.SettlementDirectory;
+import hu.medicalappointment.booking.location.domain.Settlement;
 import hu.medicalappointment.booking.availability.application.ManageAvailabilityService;
 import hu.medicalappointment.booking.availability.domain.AvailabilitySlot;
 import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlotJpaRepository;
@@ -59,6 +61,7 @@ class ProviderPortalViewControllerTest {
  @MockitoBean private ManageServiceCatalog serviceManager;
  @MockitoBean private ManageAvailabilityService availabilityManager;
  @MockitoBean private CancelProviderBookingService bookingManager;
+ @MockitoBean private SettlementDirectory settlements;
 
  private final UUID ownerId = UUID.randomUUID();
  private final ProviderProfile profile = new ProviderProfile(UUID.randomUUID(), ownerId);
@@ -109,20 +112,38 @@ class ProviderPortalViewControllerTest {
  }
 
  @Test
- void providerCanSaveProfileThroughBoundForm() throws Exception {
+ void providerCanSaveProfileWithSettlementInsteadOfCoordinates() throws Exception {
+  when(settlements.resolve("4024 Debrecen"))
+      .thenReturn(new Settlement(7, "4024", "Debrecen", "Hajdú-Bihar", 47.5333, 21.6333));
   mvc.perform(post("/provider/profile").with(user("provider").roles("PROVIDER")).with(csrf())
           .param("displayName", "Rendelő B")
           .param("description", "Bemutatkozás")
           .param("publicContact", "info@example.test")
-          .param("address", "Budapest")
-          .param("latitude", "47.5")
-          .param("longitude", "19.04")
-          .param("timeZone", "Europe/Budapest"))
+          .param("settlement", "4024 Debrecen")
+          .param("streetAddress", "Kossuth utca 49. 4. emelet 14. ajtó"))
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl("/provider/profile"))
       .andExpect(flash().attribute("successMessage", "A profil mentése sikerült."));
   verify(profileManager).save(any(User.class), argThat(saved ->
-      saved.getDisplayName().equals("Rendelő B") && saved.getLatitude().equals(47.5)));
+      saved.getDisplayName().equals("Rendelő B")
+          && saved.getLatitude().equals(47.5333) && saved.getLongitude().equals(21.6333)
+          && saved.getAddress().equals("4024 Debrecen, Kossuth utca 49. 4. emelet 14. ajtó")
+          && saved.getSettlementId().equals(7)
+          && saved.getTimeZone().equals("Europe/Budapest")));
+ }
+
+ @Test
+ void unknownSettlementKeepsFormWithHungarianMessage() throws Exception {
+  when(settlements.resolve("Nincsilyen")).thenThrow(new IllegalArgumentException("Ilyen település nem található: Nincsilyen"));
+  mvc.perform(post("/provider/profile").with(user("provider").roles("PROVIDER")).with(csrf())
+          .param("displayName", "Rendelő B")
+          .param("settlement", "Nincsilyen")
+          .param("streetAddress", "Fő utca 1."))
+      .andExpect(status().isOk())
+      .andExpect(view().name("provider/profile-edit"))
+      .andExpect(content().string(containsString("Ilyen település nem található")))
+      .andExpect(content().string(containsString("Fő utca 1.")));
+  verify(profileManager, org.mockito.Mockito.never()).save(any(User.class), any());
  }
  @Test
  void providerPortalStorageFailureReturnsUnavailablePage() throws Exception {

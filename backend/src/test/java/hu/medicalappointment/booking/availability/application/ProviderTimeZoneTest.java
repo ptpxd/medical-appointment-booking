@@ -50,6 +50,7 @@ class ProviderTimeZoneTest {
  @MockitoBean ManageServiceCatalog serviceManager;
  @MockitoBean ManageAvailabilityService availabilityManager;
  @MockitoBean CancelProviderBookingService bookingManager;
+ @MockitoBean hu.medicalappointment.booking.location.application.SettlementDirectory settlements;
 
  UUID owner = UUID.randomUUID();
  ProviderProfile profile = new ProviderProfile(UUID.randomUUID(), owner);

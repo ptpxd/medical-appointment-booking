@@ -14,6 +14,8 @@ import hu.medicalappointment.booking.catalog.domain.ServiceOffering;
 import hu.medicalappointment.booking.catalog.infrastructure.ServiceOfferingJpaRepository;
 import hu.medicalappointment.booking.catalog.domain.ServiceCategory;
 import hu.medicalappointment.booking.catalog.infrastructure.ServiceCategoryJpaRepository;
+import hu.medicalappointment.booking.location.application.SettlementDirectory;
+import hu.medicalappointment.booking.location.domain.Settlement;
 import hu.medicalappointment.booking.identity.domain.User;
 import hu.medicalappointment.booking.identity.infrastructure.UserJpaRepository;
 import hu.medicalappointment.booking.provider.application.ManageProviderProfileService;
@@ -57,12 +59,14 @@ public class ProviderPortalViewController {
  private final ManageServiceCatalog serviceManager;
  private final ManageAvailabilityService availabilityManager;
  private final CancelProviderBookingService bookingManager;
+ private final SettlementDirectory settlements;
 
  public ProviderPortalViewController(ProviderProfileJpaRepository profiles, UserJpaRepository users,
      ServiceOfferingJpaRepository services, ServiceCategoryJpaRepository categories,
      AvailabilitySlotJpaRepository slots, BookingJpaRepository bookings,
      ManageProviderProfileService profileManager, ManageServiceCatalog serviceManager,
-     ManageAvailabilityService availabilityManager, CancelProviderBookingService bookingManager) {
+     ManageAvailabilityService availabilityManager, CancelProviderBookingService bookingManager,
+     SettlementDirectory settlements) {
   this.profiles = profiles;
   this.users = users;
   this.services = services;
@@ -73,6 +77,7 @@ public class ProviderPortalViewController {
   this.serviceManager = serviceManager;
   this.availabilityManager = availabilityManager;
   this.bookingManager = bookingManager;
+  this.settlements = settlements;
  }
 
  @GetMapping("/provider/profile")
@@ -80,19 +85,27 @@ public class ProviderPortalViewController {
   User owner = currentUser(principal);
   ProviderProfile profile = profiles.findByOwnerUserId(owner.getId()).stream().findFirst()
       .orElseGet(() -> new ProviderProfile(UUID.randomUUID(), owner.getId()));
-  model.addAttribute("profileForm", ProfileForm.from(profile));
+  model.addAttribute("profileForm", ProfileForm.from(profile,
+      settlements.findById(profile.getSettlementId()).map(Settlement::getLabel).orElse("")));
   model.addAttribute("published", profile.getStatus() == ProviderProfile.Status.PUBLISHED);
+  model.addAttribute("missingSettlement", profile.getSettlementId() == null && profile.getAddress() != null);
   return "provider/profile-edit";
  }
 
+ /** A címet település + utcacím alapján állítjuk össze; a koordináta a település középpontja, az időzóna nem változik. */
  @PostMapping("/provider/profile")
  public String saveProfile(@ModelAttribute ProfileForm form, Principal principal, RedirectAttributes redirect, Model model) {
   User owner = currentUser(principal);
   ProviderProfile profile = profiles.findByOwnerUserId(owner.getId()).stream().findFirst()
       .orElseGet(() -> new ProviderProfile(UUID.randomUUID(), owner.getId()));
-  profile.update(form.displayName(), form.description(), form.publicContact(), form.address(),
-      form.latitude(), form.longitude(), form.timeZone());
   try {
+   Settlement settlement = settlements.resolve(form.settlement());
+   String street = form.streetAddress() == null ? "" : form.streetAddress().strip();
+   String address = street.isEmpty() ? settlement.getLabel() : settlement.getLabel() + ", " + street;
+   profile.update(form.displayName(), form.description(), form.publicContact(), address,
+       settlement.getLatitude(), settlement.getLongitude(), profile.getTimeZone());
+   profile.locate(settlement.getId(), street.isEmpty() ? null : street, address,
+       settlement.getLatitude(), settlement.getLongitude());
    profileManager.save(owner, profile);
    redirect.addFlashAttribute("successMessage", "A profil mentése sikerült.");
    return "redirect:/provider/profile";
@@ -295,11 +308,13 @@ public class ProviderPortalViewController {
       .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
  }
 
- public record ProfileForm(String displayName, String description, String publicContact, String address,
-     Double latitude, Double longitude, String timeZone) {
-  static ProfileForm from(ProviderProfile profile) {
+ public record ProfileForm(String displayName, String description, String publicContact, String settlement,
+     String streetAddress) {
+  /** Település nélküli (régi) profilnál a korábbi szabad szöveges cím kerül az utcacím mezőbe, hogy ne vesszen el. */
+  static ProfileForm from(ProviderProfile profile, String settlementLabel) {
+   String street = profile.getSettlementId() == null ? profile.getAddress() : profile.getStreetAddress();
    return new ProfileForm(profile.getDisplayName(), profile.getDescription(), profile.getPublicContact(),
-       profile.getAddress(), profile.getLatitude(), profile.getLongitude(), profile.getTimeZone());
+       settlementLabel, street);
   }
  }
 

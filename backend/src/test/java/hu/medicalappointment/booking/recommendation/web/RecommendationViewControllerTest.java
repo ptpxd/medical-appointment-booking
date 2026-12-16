@@ -10,7 +10,10 @@ import hu.medicalappointment.booking.provider.domain.ProviderProfile;
 import hu.medicalappointment.booking.provider.infrastructure.ProviderProfileJpaRepository;
 import hu.medicalappointment.booking.recommendation.application.RecommendAppointmentsService;
 import hu.medicalappointment.booking.recommendation.domain.AppointmentRanker;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import hu.medicalappointment.booking.location.application.SettlementDirectory;
+import hu.medicalappointment.booking.location.domain.Settlement;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -46,6 +49,13 @@ class RecommendationViewControllerTest {
  @MockitoBean private ProviderProfileJpaRepository profiles;
  @MockitoBean private ServiceCategoryJpaRepository categories;
  @MockitoBean private AvailabilitySlotJpaRepository slots;
+ @MockitoBean private SettlementDirectory settlements;
+
+ @BeforeEach
+ void knownSettlement() {
+  when(settlements.resolve(org.mockito.ArgumentMatchers.anyString()))
+      .thenReturn(new Settlement(1, "1011", "Budapest", "Budapest", 47.1, 19.2));
+ }
 
  @Test
  void recommendationsPageHasUsefulEmptyState() throws Exception {
@@ -74,7 +84,7 @@ class RecommendationViewControllerTest {
       .thenReturn(List.of(candidate));
   when(profiles.findById(providerId)).thenReturn(Optional.of(draft));
 
-  mvc.perform(get("/recommendations").param("categoryId", categoryId.toString()).param("search", "1"))
+  mvc.perform(get("/recommendations").param("categoryId", categoryId.toString()).param("search", "1").param("settlement", "Budapest"))
       .andExpect(status().isOk())
       .andExpect(content().string(not(containsString("Privát rendelő"))))
       .andExpect(content().string(containsString("Most nincs megfelelő ajánlat")));
@@ -120,8 +130,8 @@ class RecommendationViewControllerTest {
   OffsetDateTime to = OffsetDateTime.parse("2027-04-11T00:00:00+02:00");
   when(recommendations.recommend(serviceId, 47.1, 19.2, 25, from, to)).thenReturn(List.of());
 
-  mvc.perform(get("/recommendations").param("categoryId", categoryId.toString()).param("search", "1")
-      .param("latitude", "47.1").param("longitude", "19.2").param("radiusKm", "25")
+  mvc.perform(get("/recommendations").param("categoryId", categoryId.toString()).param("search", "1").param("settlement", "Budapest")
+      .param("settlement", "Budapest").param("radiusKm", "25")
       .param("from", "2027-01-15").param("to", "2027-04-10"))
       .andExpect(status().isOk())
       .andExpect(content().string(containsString("value=\"2027-01-15\"")))
@@ -135,11 +145,11 @@ class RecommendationViewControllerTest {
   ServiceOffering service = new ServiceOffering(UUID.randomUUID(), UUID.randomUUID(), "Kontroll", 30);
   service.setCategoryId(categoryId);
   when(catalog.findForPublishedProviders()).thenReturn(List.of(service));
-  mvc.perform(get("/recommendations").param("categoryId", categoryId.toString()).param("search", "1")
+  mvc.perform(get("/recommendations").param("categoryId", categoryId.toString()).param("search", "1").param("settlement", "Budapest")
           .param("from", "not-a-date"))
       .andExpect(status().isOk())
       .andExpect(content().string(containsString("Ellenőrizze az időszakot")));
-  mvc.perform(get("/recommendations").param("categoryId", categoryId.toString()).param("search", "1")
+  mvc.perform(get("/recommendations").param("categoryId", categoryId.toString()).param("search", "1").param("settlement", "Budapest")
           .param("from", "2027-02-10").param("to", "2027-02-01"))
       .andExpect(status().isOk())
       .andExpect(content().string(containsString("Ellenőrizze az időszakot")))

@@ -18,20 +18,16 @@
     <label for="public-contact">Nyilvános kapcsolat
       <input id="public-contact" th:field="*{publicContact}" maxlength="240">
     </label>
-    <label for="address">Rendelő címe
-      <input id="address" th:field="*{address}" maxlength="500" required>
+    <p class="notice" th:if="${missingSettlement}">A rendelőhöz még nincs település kiválasztva, ezért a térkép és az ajánlások nem tudják elhelyezni. Válassza ki a települést, és ellenőrizze az utcacímet.</p>
+    <label for="settlement">Település (irányítószámmal)
+      <input id="settlement" th:field="*{settlement}" list="settlement-options" autocomplete="off" maxlength="130"
+             required placeholder="Kezdje el gépelni, pl. 4024 Debrecen" th:attr="data-settlement-autocomplete=@{/api/settlements}">
+      <datalist id="settlement-options"></datalist>
     </label>
-    <div class="form-grid">
-      <label for="latitude">Szélességi koordináta
-        <input id="latitude" th:field="*{latitude}" type="number" min="-90" max="90" step="any">
-      </label>
-      <label for="longitude">Hosszúsági koordináta
-        <input id="longitude" th:field="*{longitude}" type="number" min="-180" max="180" step="any">
-      </label>
-    </div>
-    <label for="time-zone">Időzóna (IANA)
-      <input id="time-zone" th:field="*{timeZone}" required placeholder="Europe/Budapest">
+    <label for="street-address">Utca, házszám, emelet, ajtó
+      <input id="street-address" th:field="*{streetAddress}" maxlength="300" placeholder="Kossuth utca 49. 4. emelet 14. ajtó">
     </label>
+    <p class="meta">A térképen és a távolság szerinti ajánlásnál a település helye jelenik meg.</p>
     <div class="form-actions"><button type="submit">Profil mentése</button></div>
   </form>
   <form th:if="${published == false}" th:action="@{/provider/profile/publish}" method="post" class="form-actions">
@@ -48,5 +44,6 @@
   </nav>
 </main>
 <footer th:replace="~{layout :: footer}"></footer>
+<script defer th:src="@{/js/settlement-autocomplete.js}"></script>
 </body>
 </html>

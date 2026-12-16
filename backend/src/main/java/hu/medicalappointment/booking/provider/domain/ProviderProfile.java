@@ -13,9 +13,14 @@ public class ProviderProfile {
  private Double latitude;
  private Double longitude;
  @Column(name="time_zone") private String timeZone;
+ @Column(name="settlement_id") private Integer settlementId;
+ @Column(name="street_address") private String streetAddress;
  @Enumerated(EnumType.STRING) private Status status;
  protected ProviderProfile(){}
  public ProviderProfile(UUID id,UUID ownerUserId){this.id=id;this.ownerUserId=ownerUserId;this.timeZone="Europe/Budapest";this.status=Status.DRAFT;}
- public void update(String displayName,String description,String publicContact,String address,Double latitude,Double longitude,String timeZone){this.displayName=displayName;this.description=description;this.publicContact=publicContact;this.address=address;this.latitude=latitude;this.longitude=longitude;this.timeZone=timeZone;}
- public UUID getId(){return id;} @JsonIgnore public UUID getOwnerUserId(){return ownerUserId;} public String getDisplayName(){return displayName;} public String getDescription(){return description;} public String getPublicContact(){return publicContact;} public String getAddress(){return address;} public Double getLatitude(){return latitude;} public Double getLongitude(){return longitude;} public String getTimeZone(){return timeZone;} public Status getStatus(){return status;} public void publish(){this.status=Status.PUBLISHED;} public void suspend(){this.status=Status.SUSPENDED;} public enum Status{DRAFT,PUBLISHED,SUSPENDED}
+ /** Teljes adatfrissítés kézzel megadott címmel és koordinátával (REST API); a településhivatkozás törlődik. */
+ public void update(String displayName,String description,String publicContact,String address,Double latitude,Double longitude,String timeZone){this.displayName=displayName;this.description=description;this.publicContact=publicContact;this.address=address;this.latitude=latitude;this.longitude=longitude;this.timeZone=timeZone;this.settlementId=null;this.streetAddress=null;}
+ /** Települési hely: a megjelenített cím és a koordináta a településből és az utcacímből származik. */
+ public void locate(Integer settlementId,String streetAddress,String address,double latitude,double longitude){this.settlementId=settlementId;this.streetAddress=streetAddress;this.address=address;this.latitude=latitude;this.longitude=longitude;}
+ public UUID getId(){return id;} @JsonIgnore public UUID getOwnerUserId(){return ownerUserId;} public String getDisplayName(){return displayName;} public String getDescription(){return description;} public String getPublicContact(){return publicContact;} public String getAddress(){return address;} public Double getLatitude(){return latitude;} public Double getLongitude(){return longitude;} public String getTimeZone(){return timeZone;} @JsonIgnore public Integer getSettlementId(){return settlementId;} @JsonIgnore public String getStreetAddress(){return streetAddress;} public Status getStatus(){return status;} public void publish(){this.status=Status.PUBLISHED;} public void suspend(){this.status=Status.SUSPENDED;} public enum Status{DRAFT,PUBLISHED,SUSPENDED}
 }

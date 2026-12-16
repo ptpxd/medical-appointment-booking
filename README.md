@@ -62,15 +62,15 @@ Aktív páciens a **Szolgáltatói jogosultság** oldalon kérelmet nyújthat be
 |---|---|---|
 | **Időpontfoglaló / kezdőlap** | Bemutatja a rendszert, és keresést kínál a szakemberek között. | Nyilvános |
 | **Szakemberek** | Közzétett szolgáltatók listája; név, cím vagy szolgáltatás szerint kereshető. A részleteknél megtekinthetők a szolgáltatások, a szabad időpontok és a térképes helyszín. | Nyilvános; a foglaláshoz páciensbelépés kell |
-| **Ajánlások** | Azonos ellátáskategóriához kapcsolt szolgáltatások szabad időpontjait hasonlítja össze. Megadható szélesség, hosszúság, 1–500 km-es sugár és UTC-eltolást tartalmazó időablak. | Nyilvános |
+| **Ajánlások** | Egy ellátáskategórián belül a szakemberek szabad időpontjait hasonlítja össze. Település (irányítószámmal vagy névvel), legnagyobb távolság és naptárból választott időszak adható meg; a találatok távolság, majd időpont szerint rendeződnek. | Nyilvános |
 | **Foglalásaim** | A bejelentkezett páciens saját foglalásait és állapotát jeleníti meg; a jövőbeli aktív foglalás lemondható. | Páciens |
 | **Szolgáltatóknak** | A szolgáltatói profil szerkesztése, mentése és közzététele; innen nyílnak a kezelőoldalak. | Szolgáltató |
 | **Belépés** | Bejelentkezés a megfelelő szerepkörrel. A kijelentkezéshez lásd a fenti címet. | Nyilvános |
 
 ### Szolgáltatói kezelőoldalak
 
-- **Profil és rendelő**: név, bemutatkozás, kapcsolat, cím, koordináták és időzóna megadása; mentés után a profil közzétehető vagy visszavonható. A keresésben csak a közzétett profil jelenik meg.
-- **Szolgáltatások kezelése**: a saját profilhoz szolgáltatás és időtartam adható meg; adatai, kategóriája és aktív állapota módosítható. Jövőbeli nyitott vagy foglalt időpont mellett az időtartam nem változtatható. A szolgáltató azonos ellátásnál meglévő kategóriát választhat, különben új kategória keletkezik; a kategória helyességét a szolgáltatónak kell ellenőriznie.
+- **Profil és rendelő**: név, bemutatkozás, kapcsolat, település (a beépített listából) és utcacím megadása; a térkép és a távolság a település középpontját használja, az időzóna magyarországi. Mentés után a profil közzétehető vagy visszavonható. A keresésben csak a közzétett profil jelenik meg.
+- **Szolgáltatások kezelése**: a saját profilhoz szolgáltatás, időtartam és kötelezően egy előre megadott ellátáskategória (pl. Fogászat, Kardiológia) adható meg; adatai, kategóriája és aktív állapota módosítható. Jövőbeli nyitott vagy foglalt időpont mellett az időtartam nem változtatható.
 - **Elérhetőségek kezelése**: jövőbeli, a szolgáltatás időtartamával egyező időpont nyitható meg, módosítható vagy zárható le. A foglalt időpont nem módosítható közvetlenül. Az átfedések és az időátállításkor nem egyértelmű helyi időpontok elutasítottak; az időpontok a profil időzónáját használják.
 - **Foglalások megtekintése**: a saját szolgáltatóhoz tartozó foglalások listája; a visszaigazolt foglalás innen lemondható.
 
@@ -97,7 +97,7 @@ A V6 adatbázis-migráció megőrzi a korábbi foglalásokat, és tiltja a nyito
 
 A V7 migráció normalizálja az e-mail-címeket. Ha két korábbi cím normalizálás után egyezne, vagy egy cím üres, a migráció nem vonja össze a fiókokat: mentés után az üzemeltetőnek kell rendeznie az érintett adatokat.
 
-A V8 minden régi szolgáltatáshoz külön kategóriát rendel, még azonos nevűeknél is. A korábbi kínálatok automatikus összevonása nem történik meg; a később létrehozott szolgáltatásoknál kifejezetten választható meglévő kategória.
+A V8 minden régi szolgáltatáshoz külön kategóriát rendel, még azonos nevűeknél is. A V12 előre megadott alapkategóriákat vesz fel; új szolgáltatás csak ezek közül választhat, a régi szolgáltatás megtarthatja korábbi kategóriáját. A V13 betölti a magyar településlistát (GeoNames irányítószám-adatbázis, CC BY 4.0, https://www.geonames.org); a korábbi, település nélküli profiloknál a szolgáltatónak ki kell választania a települést.
 
 A foglalási és lemondási esemény adatbázisba kerül; a publikáló csak sikeres, továbbítható RabbitMQ-visszaigazolás után jelöli közzétettnek, hiba esetén később újrapróbálja. Az értesítési fogyasztó eseményazonosító alapján deduplikál, a páciensnek és a szolgáltatónak külön kézbesítési sort hoz létre, és az SMTP-hibákat késleltetve újrapróbálja. Az értesítések feldolgozása alapból ki van kapcsolva, a broker tartós `booking.notifications` sora addig gyűjti az eseményeket.
 

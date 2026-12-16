@@ -12,6 +12,7 @@ Ezt a fájlt a Claude Code minden munkamenet elején automatikusan beolvassa. Id
 |---|---|
 | `identity` | Fiókok (PATIENT/PROVIDER/OPERATOR), belépés, regisztráció, szolgáltatói jóváhagyás, jelszó-visszaállítás, rate limit |
 | `provider` | Szolgáltatói profil (rendelő), nyilvános kereső, részletoldal, térkép, szolgáltatói portál (`ProviderPortalViewController`) |
+| `location` | Magyar településlista (V13, GeoNames), településfeloldás és javaslat-API (`/api/settlements`) |
 | `catalog` | Szolgáltatások (`ServiceOffering`) és ellátáskategóriák (`ServiceCategory`) |
 | `availability` | Időpontok (slotok): OPEN/BOOKED/CLOSED |
 | `booking` | Foglalás, lemondás, idempotencia |
@@ -38,7 +39,7 @@ Dev fiókok: `provider@example.test` és `patient@example.test`, jelszó: `local
 - A `dev` profil memóriabeli fiókokat használ; a regisztráció és a jelszó-visszaállítás ott 404-et ad.
 - A Testcontainers-tesztek (`disabledWithoutDocker = true`) **Docker nélkül csendben kimaradnak**. Ilyenkor ezt jelezni kell, nem „zöld”-nek tekinteni. A Docker 29-hez legalább Testcontainers 1.21.4 kell (régebbivel minden Docker-teszt „skipped”).
 - A `BrowserJourneyCheck` és a `SearchPerformanceCheck` neve nem illeszkedik a Surefire mintájára: a `mvn test` nem futtatja őket, csak kézzel indíthatók (`-Dtest=...`).
-- A koordináták és az időzóna a **szolgáltatói profilon** vannak, nem a szolgáltatáson. Az időpontok megjelenítése mindig a profil zónájában történik.
+- A hely a **szolgáltatói profilon** van (`settlement_id` + `street_address`, ebből számolt `address`, `latitude`, `longitude`), nem a szolgáltatáson. Településfeloldás: `location/application/SettlementDirectory`. Az időzóna mindig Europe/Budapest; a felület csak eltérő (régi) zónát ír ki.
 - A szolgáltatói portál kontrollere több helyen közvetlenül JPA-repót használ. Ez meglévő minta; új kódnál inkább application-szolgáltatást használj.
 - Architektúrakérdésnél, ha van `graphify-out/graph.json`, először `graphify query "<kérdés>"` (lásd `.github/copilot-instructions.md`). A gráf elavulhat.
 - Feature-munka spec-kit szerint folyik: `specs/00N-*/` (spec, plan, tasks).
@@ -58,7 +59,7 @@ Dev fiókok: `provider@example.test` és `patient@example.test`, jelszó: `local
 - [x] Ajánlásnál az időszak dátumválasztóval, óra nélkül
 - [x] Térképhiba javítása („A térkép most nem érhető el. <cím>”): a profilnak nem volt koordinátája; Leaflet 1.9.4 webjarból, külön üzenet a hiányzó helyre és a betöltési hibára
 - [x] Alap ellátáskategóriák, kötelező választás
-- [ ] Településlista; a profilon cím koordináta és időzóna nélkül; ajánlásnál településválasztó sugár helyett
+- [x] Településlista; a profilon cím koordináta és időzóna nélkül; ajánlásnál településválasztó sugár helyett
 - [ ] Vendégfoglalás e-mail-megerősítéssel; a páciens-belépés megszűnik
 - [ ] Vélemények (becenév, e-mail-megerősítés, moderálás)
 - [ ] Rendelőfotók feltöltése és galéria
