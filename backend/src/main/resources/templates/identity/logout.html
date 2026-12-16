@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Kijelentkezés')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <h1>Kijelentkezés</h1>
+  <p>Biztosan ki szeretne jelentkezni?</p>
+  <form th:action="@{/logout}" method="post">
+    <button type="submit">Kijelentkezés</button>
+  </form>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

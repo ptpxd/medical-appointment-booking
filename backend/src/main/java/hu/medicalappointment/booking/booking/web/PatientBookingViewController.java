@@ -2,6 +2,7 @@ package hu.medicalappointment.booking.booking.web;
 
 import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlotJpaRepository;
 import hu.medicalappointment.booking.booking.application.CreateBookingService;
+import hu.medicalappointment.booking.booking.application.CancelProviderBookingService;
 import hu.medicalappointment.booking.booking.application.CreateBookingService.ConflictException;
 import hu.medicalappointment.booking.booking.domain.Booking;
 import hu.medicalappointment.booking.booking.infrastructure.BookingJpaRepository;
@@ -27,6 +28,8 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -34,16 +37,18 @@ import java.util.UUID;
 public class PatientBookingViewController {
  private static final Logger log = LoggerFactory.getLogger(PatientBookingViewController.class);
  private final CreateBookingService createBooking;
+ private final CancelProviderBookingService cancellation;
  private final BookingJpaRepository bookings;
  private final UserJpaRepository users;
  private final ProviderProfileJpaRepository profiles;
  private final ServiceOfferingJpaRepository services;
  private final AvailabilitySlotJpaRepository slots;
 
- public PatientBookingViewController(CreateBookingService createBooking, BookingJpaRepository bookings,
+ public PatientBookingViewController(CreateBookingService createBooking, CancelProviderBookingService cancellation, BookingJpaRepository bookings,
      UserJpaRepository users, ProviderProfileJpaRepository profiles,
      ServiceOfferingJpaRepository services, AvailabilitySlotJpaRepository slots) {
   this.createBooking = createBooking;
+  this.cancellation = cancellation;
   this.bookings = bookings;
   this.users = users;
   this.profiles = profiles;
@@ -80,6 +85,19 @@ public class PatientBookingViewController {
   return "bookings/mine";
  }
 
+ @PostMapping("/bookings/{bookingId}/cancel")
+ public String cancel(@PathVariable UUID bookingId, Principal principal, RedirectAttributes redirect) {
+  try {
+   cancellation.cancelForPatient(currentUser(principal).getId(), bookingId);
+   redirect.addFlashAttribute("successMessage", "A foglalás lemondása rögzítve lett.");
+  } catch (CancelProviderBookingService.BookingNotFoundException exception) {
+   throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+  } catch (ConflictException | SecurityException exception) {
+   redirect.addFlashAttribute("errorMessage", "A foglalás nem mondható le.");
+  }
+  return "redirect:/bookings/mine";
+ }
+
  @GetMapping("/bookings/{bookingId}")
  public String confirmation(@PathVariable UUID bookingId, Principal principal, Model model) {
   User patient = currentUser(principal);
@@ -113,7 +131,8 @@ public class PatientBookingViewController {
       .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
   ServiceOffering service = services.findById(slot.getServiceId())
       .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-  return new BookingView(booking, provider, service);
+  return new BookingView(booking, provider, service,
+      booking.getStartsAt().atZoneSameInstant(ZoneId.of(provider.getTimeZone())));
  }
 
  private String providerRedirect(UUID slotId, RedirectAttributes redirect) {
@@ -125,5 +144,5 @@ public class PatientBookingViewController {
       .orElse("redirect:/providers");
  }
 
- public record BookingView(Booking booking, ProviderProfile provider, ServiceOffering service) {}
+ public record BookingView(Booking booking, ProviderProfile provider, ServiceOffering service, ZonedDateTime startsAt) {}
 }

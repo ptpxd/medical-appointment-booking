@@ -10,11 +10,11 @@
   <section class="card-grid" th:if="${bookings != null and !#lists.isEmpty(bookings)}" aria-label="Saját rendelési foglalások">
     <article class="card" th:each="entry : ${bookings}">
       <h2 th:text="${entry.service.name}">Szolgáltatás</h2>
-      <p th:text="${entry.booking.startsAt}">Időpont</p>
+      <p th:text="|${#temporals.format(entry.startsAt, 'yyyy. MM. dd. HH:mm')} (${entry.profile.timeZone})|">Időpont</p>
       <p class="meta" th:text="${entry.booking.status}">Állapot</p>
       <form th:if="${entry.booking.status.name() == 'CONFIRMED'}" th:action="@{/provider/bookings/{id}/cancel(id=${entry.booking.id})}" method="post">
         <input type="hidden" name="reasonCode" value="PROVIDER_UNAVAILABLE">
-        <button type="submit">Lemondás értesítéssel</button>
+        <button type="submit">Foglalás lemondása</button>
       </form>
     </article>
   </section>

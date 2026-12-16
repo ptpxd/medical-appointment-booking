@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="hu">
+<body>
+<div id="provider-map" data-latitude="47.5" data-longitude="19"
+     data-address="&lt;img src=x onerror=window.mapXss=1&gt;"></div>
+<p id="provider-map-error" hidden></p>
+<div id="popup"></div>
+<p id="result">PENDING</p>
+<script>
+  window.L = {
+    map: function () { return { setView: function () { return this; } }; },
+    tileLayer: function () {
+      return {
+        on: function (event, handler) { window.failTile = handler; return this; },
+        addTo: function () { return this; }
+      };
+    },
+    marker: function () {
+      return {
+        addTo: function () { return this; },
+        bindPopup: function (content) {
+          var popup = document.getElementById('popup');
+          if (typeof content === 'string') popup.innerHTML = content;
+          else popup.appendChild(content);
+        }
+      };
+    }
+  };
+</script>
+<script src="../../main/resources/static/js/provider-map.js"></script>
+<script>
+  window.addEventListener('load', function () {
+    window.failTile();
+    var popup = document.getElementById('popup');
+    var error = document.getElementById('provider-map-error');
+    document.getElementById('result').textContent =
+      !popup.querySelector('img') && popup.textContent === '<img src=x onerror=window.mapXss=1>'
+      && !window.mapXss && !error.hidden && error.textContent.includes('nem érhető el')
+        ? 'PASS' : 'FAIL';
+  });
+</script>
+</body>
+</html>

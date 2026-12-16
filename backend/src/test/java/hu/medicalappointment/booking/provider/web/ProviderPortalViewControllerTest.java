@@ -1,11 +1,15 @@
 package hu.medicalappointment.booking.provider.web;
 
 import hu.medicalappointment.booking.availability.application.ManageAvailabilityService;
+import hu.medicalappointment.booking.availability.domain.AvailabilitySlot;
 import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlotJpaRepository;
 import hu.medicalappointment.booking.booking.application.CancelProviderBookingService;
 import hu.medicalappointment.booking.booking.infrastructure.BookingJpaRepository;
 import hu.medicalappointment.booking.catalog.application.ManageServiceCatalog;
+import hu.medicalappointment.booking.catalog.domain.ServiceCategory;
+import hu.medicalappointment.booking.catalog.domain.ServiceOffering;
 import hu.medicalappointment.booking.catalog.infrastructure.ServiceOfferingJpaRepository;
+import hu.medicalappointment.booking.catalog.infrastructure.ServiceCategoryJpaRepository;
 import hu.medicalappointment.booking.identity.domain.User;
 import hu.medicalappointment.booking.identity.infrastructure.SecurityConfiguration;
 import hu.medicalappointment.booking.identity.infrastructure.UserJpaRepository;
@@ -22,6 +26,7 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
+import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -47,6 +52,7 @@ class ProviderPortalViewControllerTest {
  @MockitoBean private ProviderProfileJpaRepository profiles;
  @MockitoBean private UserJpaRepository users;
  @MockitoBean private ServiceOfferingJpaRepository services;
+ @MockitoBean private ServiceCategoryJpaRepository categories;
  @MockitoBean private AvailabilitySlotJpaRepository slots;
  @MockitoBean private BookingJpaRepository bookings;
  @MockitoBean private ManageProviderProfileService profileManager;
@@ -85,6 +91,24 @@ class ProviderPortalViewControllerTest {
  }
 
  @Test
+ void rendersExistingServiceAndSlotEditForms() throws Exception {
+  UUID categoryId = UUID.randomUUID(), serviceId = UUID.randomUUID(), slotId = UUID.randomUUID();
+  var service = new ServiceOffering(serviceId, profile.getId(), "Vizsgálat", 30);
+  service.setCategoryId(categoryId);
+  var start = OffsetDateTime.now().plusDays(2);
+  var slot = new AvailabilitySlot(slotId, profile.getId(), serviceId, start, start.plusMinutes(30));
+  when(services.findByProviderProfileId(profile.getId())).thenReturn(List.of(service));
+  when(categories.findAllByOrderByNameAscIdAsc()).thenReturn(List.of(new ServiceCategory(categoryId, "Kategória")));
+  when(slots.findByProviderProfileIdAndServiceIdAndStatus(profile.getId(), serviceId, AvailabilitySlot.Status.OPEN))
+      .thenReturn(List.of(slot));
+  mvc.perform(get("/provider/services").with(user("provider").roles("PROVIDER")))
+      .andExpect(status().isOk()).andExpect(content().string(containsString("/provider/services/" + serviceId)))
+      .andExpect(content().string(containsString("Kategória")));
+  mvc.perform(get("/provider/availability").with(user("provider").roles("PROVIDER")))
+      .andExpect(status().isOk()).andExpect(content().string(containsString("/provider/availability/" + slotId + "/edit")));
+ }
+
+ @Test
  void providerCanSaveProfileThroughBoundForm() throws Exception {
   mvc.perform(post("/provider/profile").with(user("provider").roles("PROVIDER")).with(csrf())
           .param("displayName", "Rendelő B")
@@ -115,4 +139,5 @@ class ProviderPortalViewControllerTest {
   mvc.perform(get("/provider/profile").with(user("patient").roles("PATIENT")))
       .andExpect(status().isForbidden());
  }
+
 }

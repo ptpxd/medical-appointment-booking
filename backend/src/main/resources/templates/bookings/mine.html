@@ -11,9 +11,13 @@
     <article class="card" th:each="entry : ${bookings}">
       <h2 th:text="${entry.provider.displayName}">Szakember</h2>
       <p th:text="${entry.service.name}">Szolgáltatás</p>
-      <p th:text="${entry.booking.startsAt}">Időpont</p>
+      <p th:text="|${#temporals.format(entry.startsAt, 'yyyy. MM. dd. HH:mm')} (${entry.provider.timeZone})|">Időpont</p>
       <p class="meta" th:text="${entry.booking.status}">Állapot</p>
       <a th:href="@{/bookings/{id}(id=${entry.booking.id})}">Részletek</a>
+      <form th:if="${entry.booking.status.name() == 'CONFIRMED'}"
+            th:action="@{/bookings/{id}/cancel(id=${entry.booking.id})}" method="post">
+        <button type="submit">Foglalás lemondása</button>
+      </form>
     </article>
   </section>
   <section class="empty-state" th:if="${bookings == null or #lists.isEmpty(bookings)}">

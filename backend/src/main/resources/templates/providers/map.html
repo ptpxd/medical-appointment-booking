@@ -16,6 +16,7 @@
   <address th:text="${provider.address}">Szöveges cím</address>
   <div id="provider-map" role="img" aria-label="Szolgáltató térképe"
        th:attr="data-latitude=${provider.latitude},data-longitude=${provider.longitude},data-address=${provider.address}"></div>
+  <p id="provider-map-error" role="status" hidden></p>
   <p class="muted" th:if="${!hasCoordinates}">A helyszín térképen nem jeleníthető meg; a cím fent olvasható.</p>
   <p><a th:href="@{/providers/{id}(id=${provider.id})}">Vissza a szolgáltató adataihoz</a></p>
 </main>

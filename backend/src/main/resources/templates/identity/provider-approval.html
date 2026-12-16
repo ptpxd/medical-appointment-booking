@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Szolgáltatói jogosultság kérése')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <h1>Szolgáltatói jogosultság kérése</h1>
+  <p>A kérelem benyújtása nem ad azonnal szolgáltatói jogosultságot; azt kezelő bírálja el.</p>
+  <form th:action="@{/provider-approval}" method="post">
+    <button type="submit">Kérelem benyújtása</button>
+  </form>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

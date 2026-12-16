@@ -1,0 +1,885 @@
+{
+  ".specify/init-options.json": {
+    "mtime": 1794995053.5973656,
+    "seen": 1797006652.346599,
+    "ast_hash": "cd403875bc6ab24284cecd9735050b07",
+    "semantic_hash": "cd403875bc6ab24284cecd9735050b07",
+    "ast_empty": true
+  },
+  ".specify/integration.json": {
+    "mtime": 1794995053.3414536,
+    "seen": 1797006652.3466058,
+    "ast_hash": "00d7ac95780693e59cc37e677b58fa18",
+    "semantic_hash": "00d7ac95780693e59cc37e677b58fa18",
+    "ast_empty": true
+  },
+  ".specify/integrations/copilot.manifest.json": {
+    "mtime": 1794995053.333398,
+    "seen": 1797006652.3466094,
+    "ast_hash": "d4f5d1b92519d8f421d11b8a653e84c6",
+    "semantic_hash": "d4f5d1b92519d8f421d11b8a653e84c6",
+    "ast_empty": true
+  },
+  ".specify/integrations/speckit.manifest.json": {
+    "mtime": 1794995053.5519204,
+    "seen": 1797006652.3466115,
+    "ast_hash": "af718426b07faba7290b0e9ff50639cc",
+    "semantic_hash": "af718426b07faba7290b0e9ff50639cc",
+    "ast_empty": true
+  },
+  ".specify/memory/.constitution-template.json": {
+    "mtime": 1794995053.6003683,
+    "seen": 1797006652.346613,
+    "ast_hash": "7e3332a78cec1722b4351c6bf52dfc51",
+    "semantic_hash": "7e3332a78cec1722b4351c6bf52dfc51",
+    "ast_empty": true
+  },
+  ".specify/scripts/powershell/check-prerequisites.ps1": {
+    "mtime": 1794995053.4568253,
+    "seen": 1797006652.3466144,
+    "ast_hash": "14e6a9d0a49c8dee7276cb697e18d0d4",
+    "semantic_hash": "14e6a9d0a49c8dee7276cb697e18d0d4"
+  },
+  ".specify/scripts/powershell/common.ps1": {
+    "mtime": 1794995053.4688923,
+    "seen": 1797006652.3468063,
+    "ast_hash": "fd09e10201fab5e4181d4ed5012bc511",
+    "semantic_hash": "fd09e10201fab5e4181d4ed5012bc511"
+  },
+  ".specify/scripts/powershell/create-new-feature.ps1": {
+    "mtime": 1794995053.482826,
+    "seen": 1797006652.3469293,
+    "ast_hash": "93f858f656c4c19f8193d49ad5d2b1a3",
+    "semantic_hash": "93f858f656c4c19f8193d49ad5d2b1a3"
+  },
+  ".specify/scripts/powershell/resolve-template.ps1": {
+    "mtime": 1794995053.4958253,
+    "seen": 1797006652.3470407,
+    "ast_hash": "645ad018c6297df6e23949ac3e915749",
+    "semantic_hash": "645ad018c6297df6e23949ac3e915749"
+  },
+  ".specify/scripts/powershell/setup-plan.ps1": {
+    "mtime": 1794995053.499964,
+    "seen": 1797006652.3471465,
+    "ast_hash": "d1fb3697610c8aa9ce97e00bcd073ae4",
+    "semantic_hash": "d1fb3697610c8aa9ce97e00bcd073ae4"
+  },
+  ".specify/scripts/powershell/setup-tasks.ps1": {
+    "mtime": 1794995053.5040543,
+    "seen": 1797006652.3472512,
+    "ast_hash": "9aa2f52ce7abece8476845b1f21a0ced",
+    "semantic_hash": "9aa2f52ce7abece8476845b1f21a0ced"
+  },
+  ".specify/workflows/speckit/workflow.yml": {
+    "mtime": 1789659359.8860457,
+    "seen": 1797006652.3473575,
+    "ast_hash": "e85bd795c8a1bad1168a223eec732604",
+    "semantic_hash": "e85bd795c8a1bad1168a223eec732604"
+  },
+  ".specify/workflows/workflow-registry.json": {
+    "mtime": 1794995053.595365,
+    "seen": 1797006652.3474646,
+    "ast_hash": "9fa6c27fdca5feb1817fbd42c641a8d6",
+    "semantic_hash": "9fa6c27fdca5feb1817fbd42c641a8d6",
+    "ast_empty": true
+  },
+  "backend/mvnw": {
+    "mtime": 1757330468.0,
+    "seen": 1797006652.3474662,
+    "ast_hash": "ab50dd89da7da2346b28003352eeeeeb",
+    "semantic_hash": "ab50dd89da7da2346b28003352eeeeeb"
+  },
+  "backend/pom.xml": {
+    "mtime": 1795378819.7228906,
+    "seen": 1797006652.3475728,
+    "ast_hash": "f59982ab18364a9ff8ad4d08a64bf337",
+    "semantic_hash": "f59982ab18364a9ff8ad4d08a64bf337"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/MedicalAppointmentBookingApplication.java": {
+    "mtime": 1795378819.728902,
+    "seen": 1797006652.3476787,
+    "ast_hash": "fd3c1d437ce40921b5249785f9d057c6",
+    "semantic_hash": "fd3c1d437ce40921b5249785f9d057c6"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/availability/application/ManageAvailabilityService.java": {
+    "mtime": 1795378819.7299073,
+    "seen": 1797006652.3478034,
+    "ast_hash": "1efe70b9190f80d51c0a39aa387d96cd",
+    "semantic_hash": "1efe70b9190f80d51c0a39aa387d96cd"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/availability/domain/AvailabilitySlot.java": {
+    "mtime": 1795378819.7399065,
+    "seen": 1797006652.3479273,
+    "ast_hash": "bfb2bd3c40ce24a6f3038688196596de",
+    "semantic_hash": "bfb2bd3c40ce24a6f3038688196596de"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/availability/infrastructure/AvailabilitySlotJpaRepository.java": {
+    "mtime": 1795378819.7484267,
+    "seen": 1797006652.3480709,
+    "ast_hash": "0069e7dcc35cc6d09cce7aa262042b00",
+    "semantic_hash": "0069e7dcc35cc6d09cce7aa262042b00"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/availability/web/ProviderAvailabilityController.java": {
+    "mtime": 1795378819.762415,
+    "seen": 1797006652.3482032,
+    "ast_hash": "1d28c7ffc44ae8a4e628a0d272f70b16",
+    "semantic_hash": "1d28c7ffc44ae8a4e628a0d272f70b16"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/availability/web/PublicAvailabilityController.java": {
+    "mtime": 1795378819.7734168,
+    "seen": 1797006652.3483212,
+    "ast_hash": "a3fc1bb449fbddce4e12c6ea07d553b3",
+    "semantic_hash": "a3fc1bb449fbddce4e12c6ea07d553b3"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/booking/application/CancelProviderBookingService.java": {
+    "mtime": 1795378819.7854903,
+    "seen": 1797006652.3484368,
+    "ast_hash": "3f2d7fc1e1d08e2b643cc849c2aeb474",
+    "semantic_hash": "3f2d7fc1e1d08e2b643cc849c2aeb474"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/booking/application/CreateBookingService.java": {
+    "mtime": 1795378819.7994165,
+    "seen": 1797006652.3485603,
+    "ast_hash": "e6beb3ac4cceb74885806104477b9dc4",
+    "semantic_hash": "e6beb3ac4cceb74885806104477b9dc4"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/booking/domain/Booking.java": {
+    "mtime": 1795378819.80941,
+    "seen": 1797006652.348679,
+    "ast_hash": "16e4212ed2935799217f2803c2be402a",
+    "semantic_hash": "16e4212ed2935799217f2803c2be402a"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/booking/infrastructure/BookingJpaRepository.java": {
+    "mtime": 1795378819.820416,
+    "seen": 1797006652.3487942,
+    "ast_hash": "1cdc1fb68e2b8631ad4685fe352d275f",
+    "semantic_hash": "1cdc1fb68e2b8631ad4685fe352d275f"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/booking/web/BookingController.java": {
+    "mtime": 1795378819.8324168,
+    "seen": 1797006652.3489134,
+    "ast_hash": "818fe02c7987f8642115cce4e054db74",
+    "semantic_hash": "818fe02c7987f8642115cce4e054db74"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/booking/web/PatientBookingController.java": {
+    "mtime": 1795378819.8489518,
+    "seen": 1797006652.3490264,
+    "ast_hash": "e8f03833e1d111f26bd652d4e93394f2",
+    "semantic_hash": "e8f03833e1d111f26bd652d4e93394f2"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/booking/web/PatientBookingViewController.java": {
+    "mtime": 1795381982.5362153,
+    "seen": 1797006652.3491373,
+    "ast_hash": "3e4d119c250ad0c0553884ad777994e9",
+    "semantic_hash": "3e4d119c250ad0c0553884ad777994e9"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/booking/web/ProviderBookingController.java": {
+    "mtime": 1795378819.862951,
+    "seen": 1797006652.3492498,
+    "ast_hash": "906aa935f462c4b7f0fec97dbfd30a8a",
+    "semantic_hash": "906aa935f462c4b7f0fec97dbfd30a8a"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/catalog/application/ManageServiceCatalog.java": {
+    "mtime": 1795378819.864952,
+    "seen": 1797006652.3493574,
+    "ast_hash": "f9bc0da75fab596bf82a758660d00714",
+    "semantic_hash": "f9bc0da75fab596bf82a758660d00714"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/catalog/application/PublicServiceCatalog.java": {
+    "mtime": 1795381651.668529,
+    "seen": 1797006652.3494692,
+    "ast_hash": "6b74ff52102be2418e268958d6fbd192",
+    "semantic_hash": "6b74ff52102be2418e268958d6fbd192"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/catalog/domain/ServiceOffering.java": {
+    "mtime": 1795378819.8779602,
+    "seen": 1797006652.349577,
+    "ast_hash": "5cbcb612ddb422ad1cf7ecd45ca00945",
+    "semantic_hash": "5cbcb612ddb422ad1cf7ecd45ca00945"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/catalog/infrastructure/ServiceOfferingJpaRepository.java": {
+    "mtime": 1795381651.6675222,
+    "seen": 1797006652.349689,
+    "ast_hash": "57a57cd15dbc527f0f748bc89d463ba1",
+    "semantic_hash": "57a57cd15dbc527f0f748bc89d463ba1"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/catalog/web/ProviderServiceController.java": {
+    "mtime": 1795378819.9019787,
+    "seen": 1797006652.349802,
+    "ast_hash": "9d6b168df634ee103c0ecdd337f3d9dd",
+    "semantic_hash": "9d6b168df634ee103c0ecdd337f3d9dd"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/common/infrastructure/AmqpConfiguration.java": {
+    "mtime": 1795378819.910984,
+    "seen": 1797006652.3499553,
+    "ast_hash": "4b44203778b6221c46ee8ba01d63e852",
+    "semantic_hash": "4b44203778b6221c46ee8ba01d63e852"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/common/infrastructure/ObservabilityConfiguration.java": {
+    "mtime": 1795378819.9199803,
+    "seen": 1797006652.3500867,
+    "ast_hash": "5de2c80ea702fbf582e54937ae71f28b",
+    "semantic_hash": "5de2c80ea702fbf582e54937ae71f28b"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/common/infrastructure/OutboxEventEntity.java": {
+    "mtime": 1795378819.9279788,
+    "seen": 1797006652.350208,
+    "ast_hash": "992ac79467128b0bc0d11154c4635807",
+    "semantic_hash": "992ac79467128b0bc0d11154c4635807"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/common/infrastructure/OutboxEventRepository.java": {
+    "mtime": 1795378819.9359975,
+    "seen": 1797006652.3503199,
+    "ast_hash": "1f5352edfee80190202a529f47e1e241",
+    "semantic_hash": "1f5352edfee80190202a529f47e1e241"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/common/infrastructure/OutboxPublisher.java": {
+    "mtime": 1795378819.9485502,
+    "seen": 1797006652.3504298,
+    "ast_hash": "adf556a252939810d800d6b8113d85ba",
+    "semantic_hash": "adf556a252939810d800d6b8113d85ba"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/common/infrastructure/ProcessedEventEntity.java": {
+    "mtime": 1795378819.9495533,
+    "seen": 1797006652.3505392,
+    "ast_hash": "8f3bb286a9bc7f6f42ef06e6125ee2e1",
+    "semantic_hash": "8f3bb286a9bc7f6f42ef06e6125ee2e1"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/common/infrastructure/ProcessedEventRepository.java": {
+    "mtime": 1795378819.9495533,
+    "seen": 1797006652.3506486,
+    "ast_hash": "5b6534b645350400f2de46aabf5859b6",
+    "semantic_hash": "5b6534b645350400f2de46aabf5859b6"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/common/web/ApiExceptionHandler.java": {
+    "mtime": 1795378819.962558,
+    "seen": 1797006652.3507612,
+    "ast_hash": "193436ffd6795c7d36c8ba00c31a5746",
+    "semantic_hash": "193436ffd6795c7d36c8ba00c31a5746"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/identity/domain/User.java": {
+    "mtime": 1795378819.9725575,
+    "seen": 1797006652.350874,
+    "ast_hash": "0750f0f87c005d75e8ce8485b0ac2e08",
+    "semantic_hash": "0750f0f87c005d75e8ce8485b0ac2e08"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/identity/infrastructure/DevelopmentUserInitializer.java": {
+    "mtime": 1797006812.2046714,
+    "seen": 1797006923.9170914,
+    "ast_hash": "bd95f08d2d61c76265d2f80c22700009",
+    "semantic_hash": ""
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/identity/infrastructure/SecurityConfiguration.java": {
+    "mtime": 1795381651.666952,
+    "seen": 1797006652.3511016,
+    "ast_hash": "397ef7501cce9e0b008e22d6d97063a2",
+    "semantic_hash": "397ef7501cce9e0b008e22d6d97063a2"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/identity/infrastructure/UserJpaRepository.java": {
+    "mtime": 1795378819.9825575,
+    "seen": 1797006652.3512123,
+    "ast_hash": "7d55368db3b935b6a55b7b240f4e145a",
+    "semantic_hash": "7d55368db3b935b6a55b7b240f4e145a"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/provider/application/ManageProviderProfileService.java": {
+    "mtime": 1795378819.9955575,
+    "seen": 1797006652.3513246,
+    "ast_hash": "752402994706a7a991802d97a4152120",
+    "semantic_hash": "752402994706a7a991802d97a4152120"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/provider/domain/ProviderProfile.java": {
+    "mtime": 1795378820.0045571,
+    "seen": 1797006652.3514388,
+    "ast_hash": "26fe335d3182890921e5ef8a33bf704a",
+    "semantic_hash": "26fe335d3182890921e5ef8a33bf704a"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/provider/infrastructure/ProviderProfileJpaRepository.java": {
+    "mtime": 1795378820.0145583,
+    "seen": 1797006652.3515515,
+    "ast_hash": "2a10ffa675ee3062eb3ddd507c882144",
+    "semantic_hash": "2a10ffa675ee3062eb3ddd507c882144"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/provider/web/ProviderMapViewController.java": {
+    "mtime": 1795381956.6426218,
+    "seen": 1797006652.3516695,
+    "ast_hash": "3d38308da6adf95385a2404fbe164da1",
+    "semantic_hash": "3d38308da6adf95385a2404fbe164da1"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/provider/web/ProviderPortalViewController.java": {
+    "mtime": 1795382442.9297075,
+    "seen": 1797006652.3517797,
+    "ast_hash": "b4698594e0033fb51b527bf19aa036e1",
+    "semantic_hash": "b4698594e0033fb51b527bf19aa036e1"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/provider/web/ProviderProfileController.java": {
+    "mtime": 1795378820.0275505,
+    "seen": 1797006652.351889,
+    "ast_hash": "f377a012cd2cee5c5700af5b0037dd3c",
+    "semantic_hash": "f377a012cd2cee5c5700af5b0037dd3c"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/provider/web/PublicProviderController.java": {
+    "mtime": 1795378820.0275505,
+    "seen": 1797006652.3519988,
+    "ast_hash": "a31a59cc5bf1b2cb681124b90a6e5d09",
+    "semantic_hash": "a31a59cc5bf1b2cb681124b90a6e5d09"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/provider/web/PublicProviderViewController.java": {
+    "mtime": 1795383184.8468013,
+    "seen": 1797006652.3521192,
+    "ast_hash": "49a11d14e0cefff2f3f1f8ee5a941e99",
+    "semantic_hash": "49a11d14e0cefff2f3f1f8ee5a941e99"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/recommendation/application/RecommendAppointmentsService.java": {
+    "mtime": 1795378820.0295515,
+    "seen": 1797006652.3522298,
+    "ast_hash": "390acf1218576805566609f10c32c9ac",
+    "semantic_hash": "390acf1218576805566609f10c32c9ac"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/recommendation/domain/AppointmentRanker.java": {
+    "mtime": 1795378820.0435672,
+    "seen": 1797006652.3523421,
+    "ast_hash": "4036e08b53cc1569e292a011b67d5cff",
+    "semantic_hash": "4036e08b53cc1569e292a011b67d5cff"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/recommendation/infrastructure/RecommendationEventHandler.java": {
+    "mtime": 1795378820.0540721,
+    "seen": 1797006652.3524597,
+    "ast_hash": "671d2ec94f8592176d255a826f674814",
+    "semantic_hash": "671d2ec94f8592176d255a826f674814"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/recommendation/infrastructure/RecommendationProjectionEntity.java": {
+    "mtime": 1795378820.0620763,
+    "seen": 1797006652.3525717,
+    "ast_hash": "4cdd0c5895e54a0a887fa92ae5b9ed82",
+    "semantic_hash": "4cdd0c5895e54a0a887fa92ae5b9ed82"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/recommendation/infrastructure/RecommendationProjectionRepository.java": {
+    "mtime": 1795378820.070078,
+    "seen": 1797006652.3527167,
+    "ast_hash": "a3fa2c73c377d5a399b2cb1f438ccc07",
+    "semantic_hash": "a3fa2c73c377d5a399b2cb1f438ccc07"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/recommendation/web/RecommendationController.java": {
+    "mtime": 1795378820.0810788,
+    "seen": 1797006652.352832,
+    "ast_hash": "ee91c6eebad7039821cf4dd270ac9f16",
+    "semantic_hash": "ee91c6eebad7039821cf4dd270ac9f16"
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/recommendation/web/RecommendationViewController.java": {
+    "mtime": 1795383741.9914615,
+    "seen": 1797006652.3529441,
+    "ast_hash": "357064323ed1a8c90fe780d85b7098c2",
+    "semantic_hash": "357064323ed1a8c90fe780d85b7098c2"
+  },
+  "backend/src/main/resources/application-dev.yml": {
+    "mtime": 1795167369.5385797,
+    "seen": 1797006652.3530562,
+    "ast_hash": "bd5ee055b8594c193665d6a532a9e431",
+    "semantic_hash": "bd5ee055b8594c193665d6a532a9e431"
+  },
+  "backend/src/main/resources/application.yml": {
+    "mtime": 1795375044.4793682,
+    "seen": 1797006652.3531601,
+    "ast_hash": "7ad83b2ef322440cc5abd555f22ef65b",
+    "semantic_hash": "7ad83b2ef322440cc5abd555f22ef65b"
+  },
+  "backend/src/main/resources/static/js/form-feedback.js": {
+    "mtime": 1795383687.0569143,
+    "seen": 1797006652.3532617,
+    "ast_hash": "2475e7a2b8d70a524c85f25edc2586d9",
+    "semantic_hash": "2475e7a2b8d70a524c85f25edc2586d9"
+  },
+  "backend/src/main/resources/static/js/provider-map.js": {
+    "mtime": 1795381956.644622,
+    "seen": 1797006652.3533733,
+    "ast_hash": "33864032e495ef4c98f8b2f992e25d38",
+    "semantic_hash": "33864032e495ef4c98f8b2f992e25d38"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/architecture/ModuleBoundaryTest.java": {
+    "mtime": 1795378820.1668148,
+    "seen": 1797006652.35348,
+    "ast_hash": "591d217512319becae6d8450173d2601",
+    "semantic_hash": "591d217512319becae6d8450173d2601"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/availability/application/ProviderTimeZoneTest.java": {
+    "mtime": 1795378820.1768143,
+    "seen": 1797006652.3536136,
+    "ast_hash": "1247df0b6efa0bab18bdb270ec15653d",
+    "semantic_hash": "1247df0b6efa0bab18bdb270ec15653d"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/availability/integration/ProviderAvailabilityIntegrationTest.java": {
+    "mtime": 1795378820.1848156,
+    "seen": 1797006652.3537269,
+    "ast_hash": "388e1aab3456452c5cdcd0a3a0baf7fa",
+    "semantic_hash": "388e1aab3456452c5cdcd0a3a0baf7fa"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/booking/application/CreateBookingServiceTest.java": {
+    "mtime": 1795378820.1978204,
+    "seen": 1797006652.3538377,
+    "ast_hash": "fcee19957ddc22a72b7278f0e454cb5d",
+    "semantic_hash": "fcee19957ddc22a72b7278f0e454cb5d"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/booking/integration/BookingConcurrencyIntegrationTest.java": {
+    "mtime": 1795378820.2168944,
+    "seen": 1797006652.3539746,
+    "ast_hash": "be5f79c33fc1b079e26443d34bdffd02",
+    "semantic_hash": "be5f79c33fc1b079e26443d34bdffd02"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/booking/web/BookingControllerIntegrationTest.java": {
+    "mtime": 1795378820.2268176,
+    "seen": 1797006652.3540988,
+    "ast_hash": "7eefe2e8009bed2efd9d649a8bd38351",
+    "semantic_hash": "7eefe2e8009bed2efd9d649a8bd38351"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/booking/web/PatientBookingViewControllerTest.java": {
+    "mtime": 1795383628.9761076,
+    "seen": 1797006652.354218,
+    "ast_hash": "0ac3052fbd31bdb98a28f572d60c5724",
+    "semantic_hash": "0ac3052fbd31bdb98a28f572d60c5724"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/catalog/application/PublicServiceCatalogTest.java": {
+    "mtime": 1795381767.841761,
+    "seen": 1797006652.3543339,
+    "ast_hash": "971751648b97db752b38c68776cbb6f9",
+    "semantic_hash": "971751648b97db752b38c68776cbb6f9"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/contract/OpenApiContractTest.java": {
+    "mtime": 1795378820.2383945,
+    "seen": 1797006652.3544693,
+    "ast_hash": "d211bdb5164d067f982d47bb184ea689",
+    "semantic_hash": "d211bdb5164d067f982d47bb184ea689"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/provider/application/ManageProviderProfileServiceTest.java": {
+    "mtime": 1795378820.2489192,
+    "seen": 1797006652.354585,
+    "ast_hash": "6b58a80527854c41af9ad5a523ddb085",
+    "semantic_hash": "6b58a80527854c41af9ad5a523ddb085"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/provider/web/ProviderMapViewTest.java": {
+    "mtime": 1795378820.258922,
+    "seen": 1797006652.3547204,
+    "ast_hash": "4fe514e6c919b104f681b46dd072f752",
+    "semantic_hash": "4fe514e6c919b104f681b46dd072f752"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/provider/web/ProviderPortalViewControllerTest.java": {
+    "mtime": 1795383610.1548412,
+    "seen": 1797006652.3548613,
+    "ast_hash": "177e4808facfd247473af33b2b148474",
+    "semantic_hash": "177e4808facfd247473af33b2b148474"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/provider/web/ProviderWorkflowIntegrationTest.java": {
+    "mtime": 1795378820.2679198,
+    "seen": 1797006652.3549821,
+    "ast_hash": "80263e3ca74f1a7244811416219934e7",
+    "semantic_hash": "80263e3ca74f1a7244811416219934e7"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/provider/web/PublicProviderViewControllerTest.java": {
+    "mtime": 1795383798.024298,
+    "seen": 1797006652.3550975,
+    "ast_hash": "d872903dd9fc2f58354770b9f0870e26",
+    "semantic_hash": "d872903dd9fc2f58354770b9f0870e26"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/recommendation/domain/AppointmentRankerTest.java": {
+    "mtime": 1795378820.2844393,
+    "seen": 1797006652.3552136,
+    "ast_hash": "4b791c4b35a22c1f5fa6e269bb878da9",
+    "semantic_hash": "4b791c4b35a22c1f5fa6e269bb878da9"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/recommendation/integration/RecommendationEventHandlerIntegrationTest.java": {
+    "mtime": 1795378820.2946131,
+    "seen": 1797006652.3553267,
+    "ast_hash": "3859c671fe1b44d4c9e01cff466d0dc0",
+    "semantic_hash": "3859c671fe1b44d4c9e01cff466d0dc0"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/recommendation/web/RecommendationControllerIntegrationTest.java": {
+    "mtime": 1795378820.3043857,
+    "seen": 1797006652.3554404,
+    "ast_hash": "69fe95678a9a7a71007cad99fb0aab33",
+    "semantic_hash": "69fe95678a9a7a71007cad99fb0aab33"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/recommendation/web/RecommendationViewControllerTest.java": {
+    "mtime": 1795383610.1584375,
+    "seen": 1797006652.355553,
+    "ast_hash": "6da191517ee98798b6cc7e218f3a0d09",
+    "semantic_hash": "6da191517ee98798b6cc7e218f3a0d09"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/support/IntegrationTestConfiguration.java": {
+    "mtime": 1795378820.3143797,
+    "seen": 1797006652.3556652,
+    "ast_hash": "7e0916582a55165c4b5891e49f930927",
+    "semantic_hash": "7e0916582a55165c4b5891e49f930927"
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/support/ProviderBookingTestDataFactory.java": {
+    "mtime": 1795378820.3243797,
+    "seen": 1797006652.355774,
+    "ast_hash": "4fafe70dc782d8df177679665ff0f824",
+    "semantic_hash": "4fafe70dc782d8df177679665ff0f824"
+  },
+  "compose.yaml": {
+    "mtime": 1795166810.5442739,
+    "seen": 1797006652.355882,
+    "ast_hash": "2db9f3ec782e79342b472766886d945b",
+    "semantic_hash": "2db9f3ec782e79342b472766886d945b"
+  },
+  "specs/001-medical-appointment-booking/contracts/openapi.yaml": {
+    "mtime": 1795118252.3624506,
+    "seen": 1797006652.3559887,
+    "ast_hash": "3fab26b390c023bc53c5f903cda14114",
+    "semantic_hash": "3fab26b390c023bc53c5f903cda14114",
+    "ast_empty": true
+  },
+  "backend/src/main/java/hu/medicalappointment/booking/identity/infrastructure/DevelopmentSecurityConfiguration.java": {
+    "mtime": 1797006806.6660593,
+    "seen": 1797006923.917087,
+    "ast_hash": "2a689f4046c04dc9c8bd1a3a98a1b0dd",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/identity/infrastructure/DevelopmentLoginIntegrationTest.java": {
+    "mtime": 1797006899.0612967,
+    "seen": 1797006923.9221635,
+    "ast_hash": "172905202050422e7279c001bbf9c74b",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/identity/infrastructure/DevelopmentSecurityConfigurationTest.java": {
+    "mtime": 1797006898.9792628,
+    "seen": 1797006923.9221663,
+    "ast_hash": "eb188ead20fdb012e32edb155521f38b",
+    "semantic_hash": ""
+  },
+  "backend/src/test/java/hu/medicalappointment/booking/identity/infrastructure/DevelopmentUserInitializerTest.java": {
+    "mtime": 1797006898.9847813,
+    "seen": 1797006923.922169,
+    "ast_hash": "b3486b0d7b2f74258bd84df654f213bd",
+    "semantic_hash": ""
+  },
+  ".github/agents/graphify.agent.md": {
+    "mtime": 1797006405.3097067,
+    "seen": 1797006923.92415,
+    "ast_hash": "f776cafeb3990c698bd7f7332c137a1f",
+    "semantic_hash": ""
+  },
+  ".github/copilot-instructions.md": {
+    "mtime": 1797006633.8547838,
+    "seen": 1797006923.9241526,
+    "ast_hash": "ec2dc0dc7bef63488889f34de2f5584d",
+    "semantic_hash": ""
+  },
+  ".github/skills/speckit-analyze/SKILL.md": {
+    "mtime": 1794995053.15733,
+    "seen": 1797006923.924155,
+    "ast_hash": "21b3a5f415b273ad9889fae6e7f90359",
+    "semantic_hash": ""
+  },
+  ".github/skills/speckit-checklist/SKILL.md": {
+    "mtime": 1794995053.2726028,
+    "seen": 1797006923.9241567,
+    "ast_hash": "c88e51b77290e657aed75ea370b148d2",
+    "semantic_hash": ""
+  },
+  ".github/skills/speckit-clarify/SKILL.md": {
+    "mtime": 1794995053.1773117,
+    "seen": 1797006923.9241586,
+    "ast_hash": "b5a1fe315c3983b6a735de5d9f21d502",
+    "semantic_hash": ""
+  },
+  ".github/skills/speckit-constitution/SKILL.md": {
+    "mtime": 1794995053.1953933,
+    "seen": 1797006923.9241602,
+    "ast_hash": "ab5af80b8ecf7b0f0c072ac100be6de5",
+    "semantic_hash": ""
+  },
+  ".github/skills/speckit-converge/SKILL.md": {
+    "mtime": 1794995053.231622,
+    "seen": 1797006923.9241626,
+    "ast_hash": "97bcffe5b3c64605a21ec00a84db0525",
+    "semantic_hash": ""
+  },
+  ".github/skills/speckit-implement/SKILL.md": {
+    "mtime": 1794995053.2148104,
+    "seen": 1797006923.9241643,
+    "ast_hash": "291e745957ada55914bfae880178855b",
+    "semantic_hash": ""
+  },
+  ".github/skills/speckit-plan/SKILL.md": {
+    "mtime": 1794995053.2495396,
+    "seen": 1797006923.9241662,
+    "ast_hash": "ef90182cf3d7c605eed3638da1d2f6ed",
+    "semantic_hash": ""
+  },
+  ".github/skills/speckit-specify/SKILL.md": {
+    "mtime": 1794995053.2895682,
+    "seen": 1797006923.924168,
+    "ast_hash": "74c4d6d4ecb2b364c29e945e14430a23",
+    "semantic_hash": ""
+  },
+  ".github/skills/speckit-tasks/SKILL.md": {
+    "mtime": 1794995053.307049,
+    "seen": 1797006923.9241705,
+    "ast_hash": "4b329e94b0ddfc0196c143e60d010ed7",
+    "semantic_hash": ""
+  },
+  ".github/skills/speckit-taskstoissues/SKILL.md": {
+    "mtime": 1794995053.3210526,
+    "seen": 1797006923.924172,
+    "ast_hash": "ead7a1c3497c2f2ddef2869bc51ab906",
+    "semantic_hash": ""
+  },
+  ".specify/memory/constitution.md": {
+    "mtime": 1795099313.8320968,
+    "seen": 1797006923.9241736,
+    "ast_hash": "40c2263d4c3089640c1429432839664d",
+    "semantic_hash": ""
+  },
+  ".specify/templates/checklist-template.md": {
+    "mtime": 1794995053.5159795,
+    "seen": 1797006923.9241755,
+    "ast_hash": "5af23404f7e1314e93fab2bcfcfa5c23",
+    "semantic_hash": ""
+  },
+  ".specify/templates/constitution-template.md": {
+    "mtime": 1794995053.5226815,
+    "seen": 1797006923.924178,
+    "ast_hash": "dcefb6b60e7cb3db2e966977b6f02f18",
+    "semantic_hash": ""
+  },
+  ".specify/templates/plan-template.md": {
+    "mtime": 1794995053.5254965,
+    "seen": 1797006923.9241796,
+    "ast_hash": "311db0670c3d19d2f5b781de97529b79",
+    "semantic_hash": ""
+  },
+  ".specify/templates/spec-template.md": {
+    "mtime": 1794995053.5325036,
+    "seen": 1797006923.9241812,
+    "ast_hash": "45ac8538bc1220324c9f0d610145b53f",
+    "semantic_hash": ""
+  },
+  ".specify/templates/tasks-template.md": {
+    "mtime": 1794995053.537503,
+    "seen": 1797006923.9241831,
+    "ast_hash": "f8b4f62d384defa0a559bdbbaacb0540",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1797006849.1471055,
+    "seen": 1797006923.9241846,
+    "ast_hash": "f504bb75fee3c6f755c47fe4c24ec424",
+    "semantic_hash": ""
+  },
+  "backend/src/main/resources/templates/bookings/confirmation.html": {
+    "mtime": 1795381925.9132087,
+    "seen": 1797006923.9241862,
+    "ast_hash": "1ecc1532b84935900f1326a5483c6eb9",
+    "semantic_hash": ""
+  },
+  "backend/src/main/resources/templates/bookings/mine.html": {
+    "mtime": 1795381925.9132087,
+    "seen": 1797006923.9241877,
+    "ast_hash": "2ace286b5974dc09bfd3cd2bef729d2e",
+    "semantic_hash": ""
+  },
+  "backend/src/main/resources/templates/error/service-unavailable.html": {
+    "mtime": 1795382356.4076793,
+    "seen": 1797006923.9241893,
+    "ast_hash": "83a13f23ddd633f982d1bbf6641bd2e8",
+    "semantic_hash": ""
+  },
+  "backend/src/main/resources/templates/home.html": {
+    "mtime": 1795381734.003227,
+    "seen": 1797006923.9241912,
+    "ast_hash": "ef49a35626c8fec8da8a7a252adb876c",
+    "semantic_hash": ""
+  },
+  "backend/src/main/resources/templates/layout.html": {
+    "mtime": 1795383687.0543234,
+    "seen": 1797006923.9241936,
+    "ast_hash": "a80a204546e05a080b14b2d879629f67",
+    "semantic_hash": ""
+  },
+  "backend/src/main/resources/templates/provider/availability.html": {
+    "mtime": 1795382418.2386348,
+    "seen": 1797006923.9241953,
+    "ast_hash": "d1f90f172863e4b0d5b03ea4902572ad",
+    "semantic_hash": ""
+  },
+  "backend/src/main/resources/templates/provider/bookings.html": {
+    "mtime": 1795382129.228446,
+    "seen": 1797006923.9241967,
+    "ast_hash": "3f495d42781c9e8962633a13ef661a5a",
+    "semantic_hash": ""
+  },
+  "backend/src/main/resources/templates/provider/profile-edit.html": {
+    "mtime": 1795382129.2294817,
+    "seen": 1797006923.9241984,
+    "ast_hash": "259b607d8aa70e5ef16f83a5f577d1e1",
+    "semantic_hash": ""
+  },
+  "backend/src/main/resources/templates/provider/services.html": {
+    "mtime": 1795382129.2294817,
+    "seen": 1797006923.9241998,
+    "ast_hash": "ceae9a84a1b5b95c41cea3d062a70d04",
+    "semantic_hash": ""
+  },
+  "backend/src/main/resources/templates/providers/detail.html": {
+    "mtime": 1795383687.0553222,
+    "seen": 1797006923.924202,
+    "ast_hash": "f8ecc21e02d5c95431c77de1ead16d03",
+    "semantic_hash": ""
+  },
+  "backend/src/main/resources/templates/providers/map.html": {
+    "mtime": 1795382065.3166625,
+    "seen": 1797006923.9242043,
+    "ast_hash": "e70807beebf2e3543caf950d8524a1e9",
+    "semantic_hash": ""
+  },
+  "backend/src/main/resources/templates/providers/search.html": {
+    "mtime": 1795381734.0041833,
+    "seen": 1797006923.924206,
+    "ast_hash": "67c0df5201e676e860a70a2067979a7c",
+    "semantic_hash": ""
+  },
+  "backend/src/main/resources/templates/recommendations/index.html": {
+    "mtime": 1795381956.647622,
+    "seen": 1797006923.9242074,
+    "ast_hash": "566b342ac1c1af0492025d05bdecf889",
+    "semantic_hash": ""
+  },
+  "specs/001-medical-appointment-booking/checklists/requirements.md": {
+    "mtime": 1795099807.641619,
+    "seen": 1797006923.924209,
+    "ast_hash": "bd7b33a619e7bb342f1c7c44b502d029",
+    "semantic_hash": ""
+  },
+  "specs/001-medical-appointment-booking/data-model.md": {
+    "mtime": 1795118252.3644507,
+    "seen": 1797006923.924211,
+    "ast_hash": "38e7eb57caa8ac4ff35977a0ae578d28",
+    "semantic_hash": ""
+  },
+  "specs/001-medical-appointment-booking/plan.md": {
+    "mtime": 1795378836.4763489,
+    "seen": 1797006923.9242125,
+    "ast_hash": "af6dd2684afd8288508f778d8e1937f6",
+    "semantic_hash": ""
+  },
+  "specs/001-medical-appointment-booking/quickstart.md": {
+    "mtime": 1795117592.0753412,
+    "seen": 1797006923.9242144,
+    "ast_hash": "03d99295c475c1d64c1a6afab4d7c088",
+    "semantic_hash": ""
+  },
+  "specs/001-medical-appointment-booking/research.md": {
+    "mtime": 1795118252.3654432,
+    "seen": 1797006923.9242158,
+    "ast_hash": "c697bb4bd75ad3890bea4500d1676b06",
+    "semantic_hash": ""
+  },
+  "specs/001-medical-appointment-booking/spec.md": {
+    "mtime": 1795099867.710146,
+    "seen": 1797006923.924217,
+    "ast_hash": "308e08dd88775cea63cfb89d7288ffb5",
+    "semantic_hash": ""
+  },
+  "specs/001-medical-appointment-booking/tasks.md": {
+    "mtime": 1795378836.4773085,
+    "seen": 1797006923.924219,
+    "ast_hash": "de3c8ce2940eedd317333b96629474c4",
+    "semantic_hash": ""
+  },
+  "specs/002-frontend-backend-integration/checklists/requirements.md": {
+    "mtime": 1795381186.0866458,
+    "seen": 1797006923.9242206,
+    "ast_hash": "d352b4d0296d2bcdb2ed98e206f6f614",
+    "semantic_hash": ""
+  },
+  "specs/002-frontend-backend-integration/contracts/ui-flows.md": {
+    "mtime": 1795381406.3605309,
+    "seen": 1797006923.9242222,
+    "ast_hash": "586e6d695cca93caafcb972a7dcac4bc",
+    "semantic_hash": ""
+  },
+  "specs/002-frontend-backend-integration/data-model.md": {
+    "mtime": 1795381406.364546,
+    "seen": 1797006923.924224,
+    "ast_hash": "047a48a85a21d9ade26d6943e34dd099",
+    "semantic_hash": ""
+  },
+  "specs/002-frontend-backend-integration/plan.md": {
+    "mtime": 1795381406.3665335,
+    "seen": 1797006923.9242256,
+    "ast_hash": "162f474dc77c810ec33118c72d4f2cf7",
+    "semantic_hash": ""
+  },
+  "specs/002-frontend-backend-integration/quickstart.md": {
+    "mtime": 1795381406.3675416,
+    "seen": 1797006923.9242272,
+    "ast_hash": "8f2e0eaf4d03d36004b0c8acaeda905a",
+    "semantic_hash": ""
+  },
+  "specs/002-frontend-backend-integration/research.md": {
+    "mtime": 1795381406.361532,
+    "seen": 1797006923.924229,
+    "ast_hash": "18c3facfe7e9e05212f2bbf31ac97ec9",
+    "semantic_hash": ""
+  },
+  "specs/002-frontend-backend-integration/spec.md": {
+    "mtime": 1795381251.4640594,
+    "seen": 1797006923.9242303,
+    "ast_hash": "bc894b5e1254ab99421a44db7d4e35c8",
+    "semantic_hash": ""
+  },
+  "specs/002-frontend-backend-integration/tasks.md": {
+    "mtime": 1795383870.0136766,
+    "seen": 1797006923.9242325,
+    "ast_hash": "7cf46fb959bb439dd8bb182fddaec6c8",
+    "semantic_hash": ""
+  },
+  "specs/003-development-login-guide/checklists/requirements.md": {
+    "mtime": 1797006690.773173,
+    "seen": 1797006923.924234,
+    "ast_hash": "b01f53897f31ba3c2515e08936e8aae4",
+    "semantic_hash": ""
+  },
+  "specs/003-development-login-guide/contracts/login.md": {
+    "mtime": 1797006726.8488245,
+    "seen": 1797006923.9242358,
+    "ast_hash": "81e255c0d815d54a313380de5e64c21e",
+    "semantic_hash": ""
+  },
+  "specs/003-development-login-guide/data-model.md": {
+    "mtime": 1797006726.7926059,
+    "seen": 1797006923.9242373,
+    "ast_hash": "1e3c860e99788df8d4f30fe3a9600e83",
+    "semantic_hash": ""
+  },
+  "specs/003-development-login-guide/plan.md": {
+    "mtime": 1797006735.492939,
+    "seen": 1797006923.9242392,
+    "ast_hash": "6c40003ef6210b8fb54ef712985178a0",
+    "semantic_hash": ""
+  },
+  "specs/003-development-login-guide/quickstart.md": {
+    "mtime": 1797006726.8957233,
+    "seen": 1797006923.9242404,
+    "ast_hash": "ffb1a81b840f8d5e0df2be809a65f2ff",
+    "semantic_hash": ""
+  },
+  "specs/003-development-login-guide/research.md": {
+    "mtime": 1797006726.7414167,
+    "seen": 1797006923.9242423,
+    "ast_hash": "151b38ab3251999b162c1c34eb8352cc",
+    "semantic_hash": ""
+  },
+  "specs/003-development-login-guide/spec.md": {
+    "mtime": 1797006690.7217393,
+    "seen": 1797006923.9242437,
+    "ast_hash": "d71e73216df79a34f7d17abf265a5292",
+    "semantic_hash": ""
+  },
+  "specs/003-development-login-guide/tasks.md": {
+    "mtime": 1797006752.1801884,
+    "seen": 1797006923.9242454,
+    "ast_hash": "e4ad46705d5ae25a8a5b0f3f165411eb",
+    "semantic_hash": ""
+  }
+}

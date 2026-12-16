@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Jelszó visszaállítása')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <h1>Jelszó visszaállítása</h1>
+  <p th:if="${submitted}">A kérést fogadtuk. Ha aktív fiók tartozik a címhez, visszaállítási hivatkozást küldünk.</p>
+  <form th:unless="${submitted}" class="form-stack" th:action="@{/password/reset}" th:object="${resetRequest}" method="post">
+    <p class="notice notice-error" th:if="${#fields.hasAnyErrors()}">Adjon meg érvényes e-mail-címet.</p>
+    <label for="email">E-mail</label>
+    <input id="email" type="email" th:field="*{email}" maxlength="320" required>
+    <button type="submit">Kérés küldése</button>
+  </form>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

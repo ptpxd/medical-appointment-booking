@@ -14,9 +14,32 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USERNAME:guest}
     password: ${RABBITMQ_PASSWORD:guest}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    listener:
+      simple:
+        default-requeue-rejected: false
 
 server:
   port: 8080
+  forward-headers-strategy: none
+
+booking:
+  recommendations:
+    projection-enabled: ${BOOKING_RECOMMENDATION_PROJECTION_ENABLED:false}
+  notifications:
+    enabled: ${BOOKING_NOTIFICATIONS_ENABLED:false}
+  mail:
+    host: ${BOOKING_MAIL_HOST:}
+    port: ${BOOKING_MAIL_PORT:587}
+    from: ${BOOKING_MAIL_FROM:}
+    username: ${BOOKING_MAIL_USERNAME:}
+    password: ${BOOKING_MAIL_PASSWORD:}
+    require-tls: ${BOOKING_MAIL_REQUIRE_TLS:true}
+  password-reset:
+    enabled: ${BOOKING_PASSWORD_RESET_ENABLED:false}
+    hmac-key: ${BOOKING_PASSWORD_RESET_HMAC_KEY:}
+    public-base-url: ${BOOKING_PUBLIC_BASE_URL:}
 
 management:
   endpoints:

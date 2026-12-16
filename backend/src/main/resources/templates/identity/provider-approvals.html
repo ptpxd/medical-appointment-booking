@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Szolgáltatói kérelmek')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <h1>Szolgáltatói kérelmek</h1>
+  <p th:if="${#lists.isEmpty(approvals)}">Nincs elbírálásra váró kérelem.</p>
+  <section class="card-grid" aria-label="Elbírálásra váró kérelmek">
+    <article class="card" th:each="approval : ${approvals}">
+      <p th:text="${approval.email}">E-mail</p>
+      <p th:text="${approval.requestedAt}">Kérelem ideje</p>
+      <form th:action="@{/operator/provider-approvals/{id}(id=${approval.id})}" method="post">
+        <button type="submit" name="decision" value="approve">Jóváhagyás</button>
+        <button type="submit" name="decision" value="reject">Elutasítás</button>
+      </form>
+    </article>
+  </section>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

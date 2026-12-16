@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Új jelszó')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <h1>Új jelszó</h1>
+  <p th:if="${completed}">A jelszót megváltoztattuk. Jelentkezzen be az új jelszóval.</p>
+  <form th:unless="${completed}" class="form-stack" th:action="@{/password/reset/form}" th:object="${resetForm}" method="post">
+    <p class="notice notice-error" th:if="${#fields.hasAnyErrors()}">A hivatkozás vagy a jelszó érvénytelen; szükség esetén kérjen új hivatkozást. A jelszó legalább 12 karakteres és legfeljebb 72 bájtos lehet.</p>
+    <input type="hidden" th:field="*{id}">
+    <input type="hidden" th:field="*{token}">
+    <label for="new-password">Új jelszó</label>
+    <input id="new-password" name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" required>
+    <label for="confirm-password">Jelszó ismétlése</label>
+    <input id="confirm-password" name="confirmPassword" type="password" minlength="12" maxlength="72" autocomplete="new-password" required>
+    <button type="submit">Jelszó módosítása</button>
+  </form>
+  <p><a th:href="@{/login}">Belépés</a></p>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

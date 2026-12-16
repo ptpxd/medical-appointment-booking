@@ -11,10 +11,18 @@
     }
 
     var map = L.map(elementId).setView([latitude, longitude], 14);
+    var error = document.getElementById(elementId + '-error');
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors'
+    }).on('tileerror', function () {
+      if (error) {
+        error.textContent = 'A térkép most nem érhető el. A cím fent olvasható.';
+        error.hidden = false;
+      }
     }).addTo(map);
-    L.marker([latitude, longitude]).addTo(map).bindPopup(address || '');
+    var popup = document.createElement('span');
+    popup.textContent = address || '';
+    L.marker([latitude, longitude]).addTo(map).bindPopup(popup);
   };
 
   document.addEventListener('DOMContentLoaded', function () {

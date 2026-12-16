@@ -10,6 +10,7 @@ import hu.medicalappointment.booking.booking.infrastructure.BookingJpaRepository
 import hu.medicalappointment.booking.catalog.application.ManageServiceCatalog;
 import hu.medicalappointment.booking.catalog.domain.ServiceOffering;
 import hu.medicalappointment.booking.catalog.infrastructure.ServiceOfferingJpaRepository;
+import hu.medicalappointment.booking.catalog.infrastructure.ServiceCategoryJpaRepository;
 import hu.medicalappointment.booking.identity.domain.User;
 import hu.medicalappointment.booking.identity.infrastructure.UserJpaRepository;
 import hu.medicalappointment.booking.provider.application.ManageProviderProfileService;
@@ -33,6 +34,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
@@ -44,6 +46,7 @@ public class ProviderPortalViewController {
  private final ProviderProfileJpaRepository profiles;
  private final UserJpaRepository users;
  private final ServiceOfferingJpaRepository services;
+ private final ServiceCategoryJpaRepository categories;
  private final AvailabilitySlotJpaRepository slots;
  private final BookingJpaRepository bookings;
  private final ManageProviderProfileService profileManager;
@@ -52,12 +55,14 @@ public class ProviderPortalViewController {
  private final CancelProviderBookingService bookingManager;
 
  public ProviderPortalViewController(ProviderProfileJpaRepository profiles, UserJpaRepository users,
-     ServiceOfferingJpaRepository services, AvailabilitySlotJpaRepository slots, BookingJpaRepository bookings,
+     ServiceOfferingJpaRepository services, ServiceCategoryJpaRepository categories,
+     AvailabilitySlotJpaRepository slots, BookingJpaRepository bookings,
      ManageProviderProfileService profileManager, ManageServiceCatalog serviceManager,
      ManageAvailabilityService availabilityManager, CancelProviderBookingService bookingManager) {
   this.profiles = profiles;
   this.users = users;
   this.services = services;
+  this.categories = categories;
   this.slots = slots;
   this.bookings = bookings;
   this.profileManager = profileManager;
@@ -108,23 +113,50 @@ public class ProviderPortalViewController {
   return "redirect:/provider/profile";
  }
 
+ @PostMapping("/provider/profile/suspend")
+ public String suspendProfile(Principal principal, RedirectAttributes redirect) {
+  User owner = currentUser(principal);
+  ProviderProfile profile = ownProfile(owner);
+  profileManager.suspend(owner, profile.getId());
+  redirect.addFlashAttribute("successMessage", "A profil visszavonása sikerült; a meglévő foglalások megmaradtak.");
+  return "redirect:/provider/profile";
+ }
+
  @GetMapping("/provider/services")
  public String serviceList(Principal principal, Model model) {
   ProviderProfile profile = ownProfile(currentUser(principal));
   model.addAttribute("profile", profile);
   model.addAttribute("services", services.findByProviderProfileId(profile.getId()));
+  model.addAttribute("categories", categories.findAllByOrderByNameAscIdAsc());
   return "provider/services";
  }
 
  @PostMapping("/provider/services")
  public String createService(@RequestParam String name, @RequestParam(required = false) String description,
-     @RequestParam Integer durationMinutes, Principal principal, RedirectAttributes redirect) {
+     @RequestParam Integer durationMinutes, @RequestParam(required = false) UUID categoryId,
+     Principal principal, RedirectAttributes redirect) {
   User owner = currentUser(principal);
   ProviderProfile profile = ownProfile(owner);
   try {
-   serviceManager.create(owner.getId(), profile.getId(), name, description, durationMinutes);
+   serviceManager.create(owner.getId(), profile.getId(), name, description, durationMinutes, categoryId);
    redirect.addFlashAttribute("successMessage", "A szolgáltatás hozzáadása sikerült.");
   } catch (IllegalArgumentException exception) {
+   redirect.addFlashAttribute("errorMessage", exception.getMessage());
+  }
+  return "redirect:/provider/services";
+ }
+
+ @PostMapping("/provider/services/{serviceId}")
+ public String updateService(@PathVariable UUID serviceId, @RequestParam String name,
+     @RequestParam(required = false) String description, @RequestParam Integer durationMinutes,
+     @RequestParam UUID categoryId, @RequestParam ServiceOffering.Status status,
+     Principal principal, RedirectAttributes redirect) {
+  User owner = currentUser(principal);
+  ProviderProfile profile = ownProfile(owner);
+  try {
+   serviceManager.update(owner.getId(), profile.getId(), serviceId, name, description, durationMinutes, categoryId, status);
+   redirect.addFlashAttribute("successMessage", "A szolgáltatás módosítása sikerült.");
+  } catch (IllegalArgumentException | IllegalStateException exception) {
    redirect.addFlashAttribute("errorMessage", exception.getMessage());
   }
   return "redirect:/provider/services";
@@ -158,12 +190,35 @@ public class ProviderPortalViewController {
   try {
    ZoneId zone = ZoneId.of(profile.getTimeZone());
    availabilityManager.create(owner.getId(), profile.getId(), serviceId,
-       startsAt.atZone(zone).toOffsetDateTime(), endsAt.atZone(zone).toOffsetDateTime());
+       resolveLocalTime(startsAt, zone), resolveLocalTime(endsAt, zone));
    redirect.addFlashAttribute("successMessage", "Az időpont megnyitása sikerült.");
   } catch (ManageAvailabilityService.ConflictException | IllegalArgumentException exception) {
    redirect.addFlashAttribute("errorMessage", exception.getMessage());
   }
   return "redirect:/provider/availability";
+ }
+
+ @PostMapping("/provider/availability/{slotId}/edit")
+ public String editAvailability(@PathVariable UUID slotId, @RequestParam LocalDateTime startsAt,
+     @RequestParam LocalDateTime endsAt, Principal principal, RedirectAttributes redirect) {
+  User owner = currentUser(principal);
+  ProviderProfile profile = ownProfile(owner);
+  try {
+   ZoneId zone = ZoneId.of(profile.getTimeZone());
+   availabilityManager.reschedule(owner.getId(), profile.getId(), slotId,
+       resolveLocalTime(startsAt, zone), resolveLocalTime(endsAt, zone));
+   redirect.addFlashAttribute("successMessage", "Az időpont módosítása sikerült.");
+  } catch (ManageAvailabilityService.ConflictException | IllegalArgumentException exception) {
+   redirect.addFlashAttribute("errorMessage", exception.getMessage());
+  }
+  return "redirect:/provider/availability";
+ }
+
+ private OffsetDateTime resolveLocalTime(LocalDateTime value, ZoneId zone) {
+  if (zone.getRules().getValidOffsets(value).size() != 1) {
+   throw new IllegalArgumentException("Az időpont nem létezik vagy időátállítás miatt nem egyértelmű.");
+  }
+  return value.atZone(zone).toOffsetDateTime();
  }
 
  @PostMapping("/provider/availability/{slotId}/close")
@@ -186,9 +241,12 @@ public class ProviderPortalViewController {
       .toList();
   List<ProviderBookingView> providerBookings = bookings.findAll().stream()
       .filter(booking -> profileIds.contains(booking.getProviderProfileId()))
-      .map(booking -> new ProviderBookingView(booking,
-          profiles.findById(booking.getProviderProfileId()).orElseThrow(),
-          services.findById(serviceIdFor(booking)).orElseThrow()))
+      .map(booking -> {
+       ProviderProfile profile = profiles.findById(booking.getProviderProfileId()).orElseThrow();
+       return new ProviderBookingView(booking, profile,
+           services.findById(serviceIdFor(booking)).orElseThrow(),
+           booking.getStartsAt().atZoneSameInstant(ZoneId.of(profile.getTimeZone())));
+      })
       .toList();
   model.addAttribute("bookings", providerBookings);
   return "provider/bookings";
@@ -240,5 +298,6 @@ public class ProviderPortalViewController {
 
  public record ProviderSlotView(AvailabilitySlot slot, ServiceOffering service,
      ZonedDateTime startsAt, ZonedDateTime endsAt) {}
- public record ProviderBookingView(Booking booking, ProviderProfile profile, ServiceOffering service) {}
+ public record ProviderBookingView(Booking booking, ProviderProfile profile, ServiceOffering service,
+     ZonedDateTime startsAt) {}
 }

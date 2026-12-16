@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
-@WebMvcTest(controllers = {PublicProviderViewController.class, ProviderMapViewController.class})
+@WebMvcTest(controllers = {PublicProviderViewController.class, PublicProviderController.class, ProviderMapViewController.class})
 @Import(SecurityConfiguration.class)
 class PublicProviderViewControllerTest {
  @Autowired private MockMvc mvc;
@@ -63,6 +63,32 @@ class PublicProviderViewControllerTest {
       .andExpect(view().name("providers/search"))
       .andExpect(content().string(containsString("Rendelő A")))
       .andExpect(content().string(containsString("Kardiológiai vizsgálat")));
+ }
+
+ @Test
+ void apiSearchAppliesTextServiceAndDistanceFiltersAndRejectsInvalidCoordinates() throws Exception {
+  UUID nearId = UUID.randomUUID(), farId = UUID.randomUUID();
+  ProviderProfile near = publishedProvider(nearId), far = publishedProvider(farId);
+  near.update("Közeli rendelő", null, null, "Budapest", 47.4979, 19.0402, "Europe/Budapest");
+  far.update("Távoli rendelő", null, null, "Debrecen", 47.5316, 21.6273, "Europe/Budapest");
+  when(profiles.findByStatus(ProviderProfile.Status.PUBLISHED)).thenReturn(List.of(near, far));
+  when(catalog.findForPublishedProviders()).thenReturn(List.of(
+      new ServiceOffering(UUID.randomUUID(), nearId, "Kardiológia", 30),
+      new ServiceOffering(UUID.randomUUID(), farId, "Kardiológia", 30)));
+
+  mvc.perform(get("/api/providers").param("q", "rendelő").param("service", "kardiológia")
+      .param("latitude", "47.4979").param("longitude", "19.0402").param("radiusKm", "20"))
+      .andExpect(status().isOk())
+      .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.length()").value(1))
+      .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].id").value(nearId.toString()))
+      .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].ownerUserId").doesNotExist());
+  mvc.perform(get("/api/providers").param("service", "neurológia"))
+      .andExpect(status().isOk())
+      .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.length()").value(0));
+  mvc.perform(get("/api/providers").param("latitude", "47"))
+      .andExpect(status().isBadRequest());
+  mvc.perform(get("/api/providers").param("latitude", "NaN").param("longitude", "19"))
+      .andExpect(status().isBadRequest());
  }
 
  @Test

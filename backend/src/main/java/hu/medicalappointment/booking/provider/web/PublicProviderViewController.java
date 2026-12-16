@@ -104,7 +104,7 @@ public class PublicProviderViewController {
       .toList();
  }
 
- private boolean matches(ProviderCard card, String query) {
+ static boolean matches(ProviderCard card, String query) {
   if (query.isEmpty()) return true;
   ProviderProfile provider = card.provider();
   if (contains(provider.getDisplayName(), query)
@@ -114,7 +114,7 @@ public class PublicProviderViewController {
       contains(service.getName(), query) || contains(service.getDescription(), query));
  }
 
- private boolean contains(String value, String query) {
+ static boolean contains(String value, String query) {
   return value != null && value.toLowerCase(Locale.ROOT).contains(query);
  }
 

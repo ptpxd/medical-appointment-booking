@@ -1,28 +1,152 @@
 # Orvosi időpontfoglaló rendszer
 
+Az alkalmazás közzétett szolgáltatók és szabad időpontok keresésére, valamint páciensi foglalásra és szolgáltatói adatkezelésre szolgál.
+
+## Architektúra és jelenlegi állapot
+
+Az alkalmazás moduláris monolit: a Spring MVC és a Thymeleaf ugyanabból a Java-folyamatból szolgálja ki a felületet és a REST API-t. Az identitás, szolgáltató, katalógus, elérhetőség, foglalás, ajánlás és értesítés külön csomagokban működik. A PostgreSQL a foglalhatóság hiteles forrása; a foglalás és az outbox-esemény egy tranzakcióban keletkezik. A RabbitMQ a foglalástól független értesítési és ajánlási feldolgozást támogatja. A térkép és az SMTP rendelkezésre állása nem feltétele a foglalási tranzakciónak.
+
+Az implementált folyamatok önmagukban nem jelentenek éles üzemre való alkalmasságot: a külső SMTP-próba, a használhatósági és teljesítmény-elfogadás, az üzemeltető saját helyreállítási gyakorlata, valamint a független adatvédelmi és biztonsági jóváhagyás még szükséges. A nyitott feladatokat a `specs/004-complete-booking/tasks.md` tartalmazza.
+
 ## Előfeltételek
+
 - Java 21 JDK
 - Docker és Docker Compose
 
-## Helyi indítás
+## Helyi indítás fejlesztői belépéssel
+
+A projekt gyökeréből PowerShellben:
+
+Korábbi, kötet nélkül futtatott PostgreSQL vagy RabbitMQ esetén az új kötetek nem veszik át automatikusan a régi konténer adatait. Újralétrehozás előtt készítsen és ellenőrizzen mentést; az alábbi indítás fejlesztési környezetre vonatkozik.
+
 ```powershell
 docker compose up -d postgres rabbitmq
 cd backend
-.\mvnw.cmd spring-boot:run
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
 ```
 
-## Teszt
+Nyissa meg a `http://localhost:8080` címet. Várja meg, amíg az adatbázis és az alkalmazás elindul. Az alkalmazás alapértelmezésben a helyi PostgreSQL-hez és RabbitMQ-hoz csatlakozik; ezek elérhetősége az `application.yml` környezeti változóival módosítható. A Compose fejlesztési célú: alapértelmezett jelszavakat használ, portjai csak a helyi gépen érhetők el, adatait pedig névvel ellátott kötetek őrzik. A kötetek törlése (például `docker compose down --volumes`) adatvesztést okoz.
+
+Ha az alkalmazás már fut a 8080-as porton, előbb állítsa le, majd indítsa újra a fenti `dev` paranccsal: a korábban indított példány nem veszi át automatikusan a módosításokat.
+
+### Fejlesztői fiókok
+
+A **Belépés** menüpontban a felhasználónév az e-mail-cím:
+
+| Szerepkör | Felhasználónév | Jelszó |
+|---|---|---|
+| Páciens | `patient@example.test` | `local-dev-only` |
+| Szolgáltató | `provider@example.test` | `local-dev-only` |
+
+Ezek nyilvános, kizárólag helyi tesztelésre szánt adatok. **A `dev` profilt ne használja éles vagy nyilvánosan elérhető környezetben**, és ne kapcsolja össze éles adatokkal: a belépés nem valódi felhasználók biztonságos hitelesítésére készült. A `dev` profil nélkül e két fejlesztői belépés nem érhető el. A `dev` indításkor a rendszer csak a hiányzó fejlesztői felhasználókat hozza létre; ha valamelyik e-mailhez más szerepkör vagy inaktív állapot tartozik, az indítás hibával megáll. Más felhasználókat nem ír felül.
+
+Szerepkörváltás előtt nyissa meg a `http://localhost:8080/logout` címet, erősítse meg a kijelentkezést, majd lépjen be a másik fiókkal. A páciens nem érheti el a szolgáltatói kezelőoldalakat, és fordítva.
+
+Az `/actuator/health` nyilvános alapállapotot ad. A többi actuator-végpont `OPERATOR` szerepkört igényel. A `booking.conflict`, `outbox.retry`, `notification.failure`, `outbox.backlog`, `notification.backlog`, `password.reset.backlog` és `broker.queue.ready` metrikák az `/actuator/metrics` alatt érhetők el. A brokeres mérő a sorban készen váró, nem az éppen feldolgozás alatt álló üzenetek számát adja; elérhetetlen vagy hiányzó sor esetén nem tekinthető nullának.
+
+A `dev` profilon kívül a belépés az adatbázis aktív fiókjait és BCrypt-jelszólenyomatait használja; a letiltott, megváltozott szerepkörű vagy visszaállított jelszavú fiók meglévő munkamenete is megszűnik. A belépési oldalon páciensfiók regisztrálható; a fejlesztői profilban a regisztráció és a jelszó-visszaállítás nem használható, mert ott csak a két rögzített fejlesztői fiók működik.
+
+A jelszó-visszaállítás alapból ki van kapcsolva. A bekapcsolásához az SMTP-beállításokon kívül szükséges a `BOOKING_PASSWORD_RESET_ENABLED=true`, a titokkezelőből származó, legalább 32 véletlen bájtot tartalmazó Base64-kódolt `BOOKING_PASSWORD_RESET_HMAC_KEY`, és a megbízható, HTTPS-es `BOOKING_PUBLIC_BASE_URL`. Minden alkalmazáspéldány ugyanazt a kulcsot használja. A rendszer a tokent 30 percre állítja ki, egyszeri használatát zárolással ellenőrzi, és az adatbázisban csak a lenyomatát tárolja; új kérelem érvényteleníti a korábbit. A `password_reset_delivery` táblában a küldési hibák és újrapróbálások láthatók. Kulcscserekor a még nem kézbesített hivatkozások nem állíthatók elő a régi kulcs nélkül; azokat újra kell kérni. A proxy és az alkalmazásnapló ne rögzítse a visszaállító URL paramétereit.
+
+### Fiókműveletek visszaélésvédelme
+
+A `dev` profilon kívül az adatbázisban közösen kezelt, 15 perces fix ablak korlátozza a fiókműveleteket. Belépésnél címenként legfeljebb 60, megadott normalizált fiókazonosítónként 20 kísérlet; regisztrációnál és visszaállítás kérésénél címenként 30, azonosítónként 5; a visszaállítás befejezésénél címenként 30 kérés engedélyezett. A sikeres és sikertelen próbák egyaránt számítanak. A 429-es válasz fióklétezéstől független; az adatbázis nem elérhetősége esetén a védelem nem kerülhető meg, hanem 503-as hiba keletkezik. A V11-ben keletkező adatbázisos HMAC-kulcsot és a mentéseket titokként kell védeni; a táblában címek és e-mailek helyett kulcsolt lenyomatok vannak, a lejárt számlálók időszakosan törlődnek.
+
+Az alkalmazás kizárólag a közvetlen hálózati partner címét használja, és a továbbított címfejléceket nem bízza meg (`server.forward-headers-strategy: none`). Fordított proxy mögött ezért annak valamennyi felhasználója közös címkorlátba kerülhet: az éles peremproxyban külön, a hiteles klienscímre épülő, elosztott visszaélésvédelmet is be kell állítani, és az alkalmazás közvetlen megkerülését hálózati szabállyal tiltani kell. A fix ablak határán és sok különböző címmel próbálkozva a védelem nem jelent teljes DDoS-védelmet; egy támadó más azonosítójának ismétlésével átmeneti tiltást is okozhat. TLS-termináló proxy mögött állítsa be a `SERVER_SERVLET_SESSION_COOKIE_SECURE=true` értéket, HTTPS-t és megfelelő cookie-/proxyvédelmet; ne kapcsolja be ellenőrzés nélkül a kliens által hamisítható továbbított fejlécek feldolgozását.
+
+Aktív páciens a **Szolgáltatói jogosultság** oldalon kérelmet nyújthat be. A kezelő az `/operator/provider-approvals` oldalon dönt; jóváhagyásig a kérelmező páciens marad, utána újra be kell jelentkeznie. Az első kezelői fiókot csak az üzemeltetésre jogosult adatbázis-kezelő állíthatja be: előbb ellenőrzött páciensfiókot kell létrehozni, majd annak személyazonosságát és azonosítóját függetlenül ellenőrizve, ellenőrzött és naplózott eljárással `OPERATOR` szerepkörre állítani. Nincs automatikus vagy alapértelmezett kezelői fiók. A kezelő döntése nem helyettesíti a szolgáltató személyazonosságának és jogosultságának intézményen kívüli ellenőrzését.
+
+## A felület fülei és működése
+
+| Fül vagy oldal | Cél és működés | Hozzáférés |
+|---|---|---|
+| **Időpontfoglaló / kezdőlap** | Bemutatja a rendszert, és keresést kínál a szakemberek között. | Nyilvános |
+| **Szakemberek** | Közzétett szolgáltatók listája; név, cím vagy szolgáltatás szerint kereshető. A részleteknél megtekinthetők a szolgáltatások, a szabad időpontok és a térképes helyszín. | Nyilvános; a foglaláshoz páciensbelépés kell |
+| **Ajánlások** | Azonos ellátáskategóriához kapcsolt szolgáltatások szabad időpontjait hasonlítja össze. Megadható szélesség, hosszúság, 1–500 km-es sugár és UTC-eltolást tartalmazó időablak. | Nyilvános |
+| **Foglalásaim** | A bejelentkezett páciens saját foglalásait és állapotát jeleníti meg; a jövőbeli aktív foglalás lemondható. | Páciens |
+| **Szolgáltatóknak** | A szolgáltatói profil szerkesztése, mentése és közzététele; innen nyílnak a kezelőoldalak. | Szolgáltató |
+| **Belépés** | Bejelentkezés a megfelelő szerepkörrel. A kijelentkezéshez lásd a fenti címet. | Nyilvános |
+
+### Szolgáltatói kezelőoldalak
+
+- **Profil és rendelő**: név, bemutatkozás, kapcsolat, cím, koordináták és időzóna megadása; mentés után a profil közzétehető vagy visszavonható. A keresésben csak a közzétett profil jelenik meg.
+- **Szolgáltatások kezelése**: a saját profilhoz szolgáltatás és időtartam adható meg; adatai, kategóriája és aktív állapota módosítható. Jövőbeli nyitott vagy foglalt időpont mellett az időtartam nem változtatható. A szolgáltató azonos ellátásnál meglévő kategóriát választhat, különben új kategória keletkezik; a kategória helyességét a szolgáltatónak kell ellenőriznie.
+- **Elérhetőségek kezelése**: jövőbeli, a szolgáltatás időtartamával egyező időpont nyitható meg, módosítható vagy zárható le. A foglalt időpont nem módosítható közvetlenül. Az átfedések és az időátállításkor nem egyértelmű helyi időpontok elutasítottak; az időpontok a profil időzónáját használják.
+- **Foglalások megtekintése**: a saját szolgáltatóhoz tartozó foglalások listája; a visszaigazolt foglalás innen lemondható.
+
+A szolgáltatások és elérhetőségek használata előtt először menteni kell a szolgáltatói profilt. Üres adatbázis esetén a rendszer nem hoz létre automatikusan szakembert vagy foglalható időpontot: szolgáltatóként hozzon létre és tegyen közzé profilt, adjon hozzá szolgáltatást, majd nyisson időpontot. Ezután páciensként a szakember részleteinél foglalhat. A foglalás eredménye és részletei a páciens felületén ellenőrizhetők.
+
+### Gépi API
+
+A `specs/001-medical-appointment-booking/contracts/openapi.yaml` tartalmazza a végpontokat és válaszokat. A nyilvános szolgáltatókeresés szöveg, szolgáltatás és koordinátapár szerinti szűrést támogat; a megadott sugárhoz koordinátapár szükséges. A foglalás és a szolgáltatói műveletek szerepkörös munkamenetet és CSRF-tokent igényelnek. API-névtérben hitelesítés hiányában 401, hibás jogosultságnál vagy CSRF-tokennél 403 a válasz; a böngészős oldalakon megmarad a bejelentkezési átirányítás.
+
+## Tesztek
+
 ```powershell
 cd backend
 .\mvnw.cmd test
 ```
 
+Egyes integrációs tesztekhez működő Docker szükséges. A fejlesztői belépés célzott tesztjei:
+
+```powershell
+.\mvnw.cmd "-Dtest=DevelopmentSecurityConfigurationTest,DevelopmentUserInitializerTest" test
+```
+
+A V6 adatbázis-migráció megőrzi a korábbi foglalásokat, és tiltja a nyitott vagy foglalt időpontok átfedését. Ha a meglévő adatokban ilyen átfedés van, a migráció megáll; az ütközéseket adatmentés után rendezni kell az újraindítás előtt.
+
+A V7 migráció normalizálja az e-mail-címeket. Ha két korábbi cím normalizálás után egyezne, vagy egy cím üres, a migráció nem vonja össze a fiókokat: mentés után az üzemeltetőnek kell rendeznie az érintett adatokat.
+
+A V8 minden régi szolgáltatáshoz külön kategóriát rendel, még azonos nevűeknél is. A korábbi kínálatok automatikus összevonása nem történik meg; a később létrehozott szolgáltatásoknál kifejezetten választható meglévő kategória.
+
+A foglalási és lemondási esemény adatbázisba kerül; a publikáló csak sikeres, továbbítható RabbitMQ-visszaigazolás után jelöli közzétettnek, hiba esetén később újrapróbálja. Az értesítési fogyasztó eseményazonosító alapján deduplikál, a páciensnek és a szolgáltatónak külön kézbesítési sort hoz létre, és az SMTP-hibákat késleltetve újrapróbálja. Az értesítések feldolgozása alapból ki van kapcsolva, a broker tartós `booking.notifications` sora addig gyűjti az eseményeket.
+
+Az értesítések bekapcsolásához állítsa be a `BOOKING_NOTIFICATIONS_ENABLED=true`, `BOOKING_MAIL_HOST`, `BOOKING_MAIL_PORT`, `BOOKING_MAIL_FROM` és szükség esetén a titokkezelőből származó `BOOKING_MAIL_USERNAME`/`BOOKING_MAIL_PASSWORD` értékeket. Az SMTP STARTTLS és a szervertanúsítvány ellenőrzése alapértelmezésben kötelező. A `BOOKING_MAIL_REQUIRE_TLS=false` csak elkülönített helyi tesztkiszolgálóval használható, felhasználónév és jelszó nélkül.
+
+A `notification` tábla `PENDING` státusza és `last_error`, `attempt_count`, `next_attempt_at` mezői alapján a hiba ellenőrizhető; a `SENT` csak az SMTP-szerver általi elfogadást jelenti, nem a címzetthez érkezést. SMTP-megszakadás vagy alkalmazásösszeomlás esetén az elfogadás visszaigazolása elveszhet, ezért az e-mail többször is megérkezhet; az esemény üzleti feldolgozása ettől függetlenül deduplikált. Az érvénytelen vagy sikertelenül feldolgozott brokerüzenet a tartós `booking.events.dlq` sorba kerül; jogosult üzemeltető a hiba kijavítása után az eredeti törzs és fejlécek megőrzésével juttassa vissza a megfelelő `booking.events` exchange-be, és ellenőrizze az eredményt. Valós SMTP-szolgáltatóval végzett kézbesítési és üzemeltetési próba továbbra is szükséges.
+
+A `BOOKING_RECOMMENDATION_PROJECTION_ENABLED=true` bekapcsolja a `booking.events` sor deduplikált fogyasztását és az ajánlási vetület időszakos újraépítését. A feldolgozás mindig a jelenlegi adatbázisállapotból frissít, ezért egy késve érkező esemény nem állítja vissza a régi slotállapotot. Az ajánlási keresés továbbra is a hiteles profil-, szolgáltatás- és slotadatokat használja; a vetület önmagában nem foglalási jogosultság.
+
+## Telepítési megjegyzések
+
+Az alkalmazás Java 21 alatt a `backend` könyvtárban a `.\mvnw.cmd package` paranccsal építhető, majd a létrejött Spring Boot JAR `java -jar` paranccsal indítható. A `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USERNAME` és `RABBITMQ_PASSWORD` környezeti változók adják meg a kapcsolódást. Éles környezetben ezeket biztonságos titokkezelőből kell biztosítani, nem a tárolóba vagy a forráskódba írni; a helyi alapértelmezett hitelesítő adatokat nem szabad használni. A Flyway indításkor futtatja a migrációkat, ezért előtte mentés és helyreállítási terv szükséges.
+
+Ez még nem éles telepítési jóváhagyás: az adott külső levelezővel végzett próba, az üzemeltetési környezet mentési próbája és a biztonsági, adatvédelmi felülvizsgálat hiányzik.
+
+### Mentés, migráció és visszaállítás
+
+A mentést jogosult kezelő, PostgreSQL 17 klienssel készítse a kijelölt adatbázisról; a hitelesítést például védett `PGPASSFILE`-lal biztosítsa, a fájlt pedig titkosítva, hozzáférés- és megőrzési szabállyal tárolja. A `pg_dump` bináris kimenetét PowerShellben ne irányítsa szöveges átirányítással:
+
+```powershell
+pg_dump --host=127.0.0.1 --port=5432 --username=booking --format=custom --file="C:\backup\booking.dump" booking
+```
+
+Visszaállítás előtt hozzon létre **elkülönített, üres** céladatbázist, ellenőrizze annak címét és nevét, majd például:
+
+```powershell
+pg_restore --host=127.0.0.1 --port=15432 --username=booking --dbname=booking_restore --no-owner --exit-on-error "C:\backup\booking.dump"
+```
+
+A fenti cél csak példa; éles vagy meglévő adatbázisra ne futtassa. Ellenőrizze a felhasználókat, szolgáltatókat, aktív és lemondott foglalásokat és kapcsolataikat, valamint a Flyway-verziót. A tesztelt mentés nem helyettesíti a rendszeres, naplózott üzemeltetői visszaállítási próbát. Frissítés előtt ellenőrzött mentés szükséges; ütköző V6-adatoknál az indítás megáll, az adatokat mentés után rendezni kell. Hibás frissítésnél a visszaállítási tervet kövesse; ne módosítsa kézzel a Flyway-verziót.
+
+### Incidenskezelés
+
+Adatbázis- vagy brokerhiba esetén ne állítson sikeres foglalást vagy kézbesítést ellenőrzés nélkül. Korlátozza az érintett hozzáférést, értesítse az üzemeltetési felelőst, vizsgálja a naplókat és az `outbox_event` publikálatlan, hibás és esedékes tételeit; a naplóba ne másoljon személyes adatot. Helyreállítás előtt őrizze meg a szükséges bizonyítékokat, majd dokumentálja a hatást, intézkedést és a próbákat. Személyesadat-incidensnél a kijelölt adatvédelmi felelőst is be kell vonni.
+
+### Adatvédelmi és biztonsági előfeltételek
+
+- Hozzáférés csak egyedileg azonosított, feladatra jogosult személynek; az adatbázis, a mentés, a broker és a naplók hozzáférését külön kell korlátozni és felülvizsgálni.
+- Az üzemeltető adatgazdával és jogi szakértővel határozza meg a célonkénti megőrzési időket, zárolásokat és törlési határidőket, beleértve a mentéseket és naplókat is. Az alkalmazás jelenleg nem automatizálja ezek érvényesítését.
+- Törlési kérelemnél jogosult kezelő ellenőrizze a személyazonosságot, a jogalapot, a megőrzési kötelezettségeket, a kapcsolódó adatokat és a mentések kezelését; az elvégzett intézkedést rögzítse. A rendszerben még nincs teljes önkiszolgáló törlési folyamat.
+- A törlési vizsgálat terjedjen ki a felhasználói fiókra, szolgáltatói profilra, foglalásokra, jóváhagyásokra, visszaállító tokenekre és kézbesítésekre, értesítésekre, eseményekre, brokerre, naplókra, mentésekre és a külső levelezőnél tárolt adatokra is. A kapcsolódó idegen kulcsok és megőrzési követelmények miatt ne töröljön találomra adatbázissorokat: a jogilag jóváhagyott, ellenőrzött törlési vagy anonimizálási eljárást és a mentések lejáratának kezelését az adott üzemeltetésnek még ki kell dolgoznia és próbálnia. Visszaállítás után az érvényesített törlési kérelmeket ismét alkalmazni és ellenőrizni kell.
+- Éles használat előtt független biztonsági és adatvédelmi felülvizsgálat, dokumentált incidensfelelősség, mentés-visszaállítási gyakorlat és a külső szolgáltatók megfelelő szerződéses felülvizsgálata szükséges. A fenti útmutató nem tanúsít jogi megfelelést.
+
 ## Technológia
+
 - Java 21 / Spring Boot 3.4.5: web, biztonság, JPA és AMQP
-- PostgreSQL 17: hiteles foglalási állapot és kizáró átfrfedési constraint
-- Flyway: verziózott séma
+- PostgreSQL 17 és Flyway: foglalási adatok és verziózott séma
 - RabbitMQ 4: aszinkron értesítési és vetületi események
 - Thymeleaf / Leaflet: szerveroldali és térképes felület
 - Testcontainers / JUnit: integrációs és versenytesztek
 
-A részletes terv és API-szerződés a `specs/001-medical-appointment-booking/` könyvtárban található.
+A részletes tervek és szerződések a `specs/` könyvtárban találhatók.

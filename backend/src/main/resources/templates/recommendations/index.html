@@ -8,22 +8,36 @@
   <p class="eyebrow">Személyre szabott keresés</p>
   <h1>Ajánlott időpontok</h1>
   <form class="form-stack recommendation-form" th:action="@{/recommendations}" method="get">
-    <label for="service-id">Szolgáltatás</label>
-    <select id="service-id" name="serviceId" required>
+    <label for="service-id">Ellátáskategória</label>
+    <select id="service-id" name="categoryId" required>
       <option value="">Válasszon szolgáltatást</option>
-      <option th:each="service : ${services}" th:value="${service.id}" th:selected="${service.id == serviceId}" th:text="${service.name}">Szolgáltatás</option>
+      <option th:each="category : ${categories}" th:value="${category.id}" th:selected="${category.id == categoryId}"
+              th:text="|${category.name} (${category.id})|">Kategória</option>
     </select>
+    <label for="latitude">Szélességi fok</label>
+    <input id="latitude" name="latitude" type="number" step="any" min="-90" max="90" th:value="${latitude}" required>
+    <label for="longitude">Hosszúsági fok</label>
+    <input id="longitude" name="longitude" type="number" step="any" min="-180" max="180" th:value="${longitude}" required>
+    <label for="radius">Keresési sugár (km)</label>
+    <input id="radius" name="radiusKm" type="number" step="any" min="1" max="500" th:value="${radiusKm}" required>
+    <p class="meta">Időszak megadásakor adja meg az UTC-eltolást is, például 2027-01-15T10:00:00+01:00.</p>
+    <label for="from">Időszak kezdete (nem kötelező)</label>
+    <input id="from" name="from" type="text" th:value="${from}" placeholder="2027-01-15T10:00:00+01:00">
+    <label for="to">Időszak vége (nem kötelező)</label>
+    <input id="to" name="to" type="text" th:value="${to}" placeholder="2027-01-16T10:00:00+01:00">
+    <p class="meta">A rangsor a megadott helytől mért távolságot és az időpont kezdetét veszi figyelembe.</p>
     <div class="form-actions"><button type="submit">Ajánlások megtekintése</button></div>
   </form>
   <section class="card-grid" th:if="${recommendations != null and !#lists.isEmpty(recommendations)}" aria-label="Ajánlott lehetőségek">
     <article class="card" th:each="item : ${recommendations}">
-      <h2><a th:href="@{/providers/{id}(id=${item.provider.id},serviceId=${serviceId})}" th:text="${item.provider.displayName}">Szakember</a></h2>
+      <h2><a th:href="@{/providers/{id}(id=${item.provider.id},serviceId=${item.serviceId})}" th:text="${item.provider.displayName}">Szakember</a></h2>
+      <p th:text="${item.serviceName}">Ellátás</p>
       <address th:text="${item.provider.address}">Cím</address>
-      <p th:text="${#temporals.format(item.startsAt, 'yyyy. MM. dd. HH:mm')}">Időpont</p>
+      <p th:text="|${#temporals.format(item.startsAt, 'yyyy. MM. dd. HH:mm')} (${item.provider.timeZone})|">Időpont</p>
       <p class="meta" th:text="${item.reason}">Ajánlás oka</p>
     </article>
   </section>
-  <section class="empty-state" th:if="${serviceId != null and (recommendations == null or #lists.isEmpty(recommendations)) and errorMessage == null}">
+  <section class="empty-state" th:if="${(serviceId != null or categoryId != null) and (recommendations == null or #lists.isEmpty(recommendations)) and errorMessage == null}">
     <h2>Most nincs megfelelő ajánlat</h2>
     <p>Próbáljon később visszatérni, vagy válasszon másik szolgáltatást.</p>
   </section>

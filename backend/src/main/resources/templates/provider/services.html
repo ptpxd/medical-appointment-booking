@@ -13,6 +13,25 @@
       <h2 th:text="${service.name}">Szolgáltatás</h2>
       <p th:if="${service.description != null}" th:text="${service.description}">Leírás</p>
       <p class="meta" th:text="|${service.durationMinutes} perc · ${service.status}|">Időtartam és állapot</p>
+      <form class="form-stack" th:action="@{/provider/services/{id}(id=${service.id})}" method="post">
+        <label>Megnevezés <input name="name" th:value="${service.name}" maxlength="160" required></label>
+        <label>Leírás <textarea name="description" maxlength="4000" th:text="${service.description}"></textarea></label>
+        <label>Időtartam percben <input name="durationMinutes" type="number" min="1" max="480" th:value="${service.durationMinutes}" required></label>
+        <label>Ellátáskategória
+          <select name="categoryId" required>
+            <option th:each="category : ${categories}" th:value="${category.id}"
+                    th:selected="${category.id == service.categoryId}"
+                    th:text="|${category.name} (${category.id})|">Kategória</option>
+          </select>
+        </label>
+        <label>Állapot
+          <select name="status">
+            <option value="ACTIVE" th:selected="${service.status.name() == 'ACTIVE'}">Aktív</option>
+            <option value="INACTIVE" th:selected="${service.status.name() == 'INACTIVE'}">Inaktív</option>
+          </select>
+        </label>
+        <button type="submit">Módosítások mentése</button>
+      </form>
     </article>
   </section>
   <section class="empty-state" th:if="${services == null or #lists.isEmpty(services)}"><p>Még nincs szolgáltatás a profilhoz.</p></section>
@@ -28,6 +47,14 @@
       <label for="service-duration">Időtartam percben
         <input id="service-duration" name="durationMinutes" type="number" min="1" max="480" required>
       </label>
+      <label for="service-category">Összehasonlítható ellátás kategóriája
+        <select id="service-category" name="categoryId">
+          <option value="">Új, önálló kategória létrehozása</option>
+          <option th:each="category : ${categories}" th:value="${category.id}"
+                  th:text="|${category.name} (${category.id})|">Kategória</option>
+        </select>
+      </label>
+      <p class="meta">Csak azonos ellátás esetén válasszon meglévő kategóriát; egyező megnevezéseket a rendszer nem von össze automatikusan.</p>
       <div class="form-actions"><button type="submit">Szolgáltatás mentése</button></div>
     </form>
   </section>

@@ -3,6 +3,7 @@ package hu.medicalappointment.booking.booking.web;
 import hu.medicalappointment.booking.availability.domain.AvailabilitySlot;
 import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlotJpaRepository;
 import hu.medicalappointment.booking.booking.application.CreateBookingService;
+import hu.medicalappointment.booking.booking.application.CancelProviderBookingService;
 import hu.medicalappointment.booking.booking.domain.Booking;
 import hu.medicalappointment.booking.booking.infrastructure.BookingJpaRepository;
 import hu.medicalappointment.booking.catalog.infrastructure.ServiceOfferingJpaRepository;
@@ -40,6 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PatientBookingViewControllerTest {
  @Autowired private MockMvc mvc;
  @MockitoBean private CreateBookingService createBooking;
+ @MockitoBean private CancelProviderBookingService cancellation;
  @MockitoBean private BookingJpaRepository bookings;
  @MockitoBean private UserJpaRepository users;
  @MockitoBean private ProviderProfileJpaRepository profiles;
@@ -71,6 +73,20 @@ class PatientBookingViewControllerTest {
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl("/providers/" + providerId + "?serviceId=" + serviceId))
       .andExpect(flash().attribute("errorMessage", containsString("már nem lehet lefoglalni")))
+      .andExpect(flash().attributeCount(1));
+ }
+
+ @Test
+ void cancellationRequiresCsrfAndReportsConflictWithoutSuccess() throws Exception {
+  UUID bookingId = UUID.randomUUID();
+  doThrow(new CreateBookingService.ConflictException("Unavailable", java.util.List.of()))
+      .when(cancellation).cancelForPatient(patientId, bookingId);
+  mvc.perform(post("/bookings/{id}/cancel", bookingId).with(user("patient").roles("PATIENT")))
+      .andExpect(status().isForbidden());
+  mvc.perform(post("/bookings/{id}/cancel", bookingId).with(user("patient").roles("PATIENT")).with(csrf()))
+      .andExpect(status().is3xxRedirection())
+      .andExpect(redirectedUrl("/bookings/mine"))
+      .andExpect(flash().attribute("errorMessage", containsString("nem mondható le")))
       .andExpect(flash().attributeCount(1));
  }
 
