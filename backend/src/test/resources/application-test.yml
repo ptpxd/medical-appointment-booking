@@ -2,4 +2,5 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
-`nspring:`n  rabbitmq:`n    host: localhost`n
+  rabbitmq:
+    host: localhost
