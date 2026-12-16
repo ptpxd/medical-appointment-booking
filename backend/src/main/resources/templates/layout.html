@@ -14,11 +14,12 @@
     <div class="nav-links">
       <a th:href="@{/providers}">Szakemberek</a>
       <a th:href="@{/recommendations}">Ajánlások</a>
-      <a th:href="@{/bookings/mine}">Foglalásaim</a>
-      <a th:href="@{/provider/profile}">Szolgáltatóknak</a>
-      <a th:href="@{/provider-approval}">Szolgáltatói jogosultság</a>
-      <a class="nav-login" th:href="@{/login}">Belépés</a>
-      <a th:href="@{/logout}">Kijelentkezés</a>
+      <a th:if="${navigation.patient}" th:href="@{/bookings/mine}">Foglalásaim</a>
+      <a th:if="${navigation.provider}" th:href="@{/provider/profile}">Szolgáltatóknak</a>
+      <a th:if="${navigation.patient}" th:href="@{/provider-approval}">Szolgáltatói jogosultság</a>
+      <a th:if="${navigation.operator}" th:href="@{/operator/provider-approvals}">Szolgáltatói kérelmek</a>
+      <a class="nav-login" th:if="${!navigation.authenticated}" th:href="@{/login}">Belépés</a>
+      <a th:if="${navigation.authenticated}" th:href="@{/logout}">Kijelentkezés</a>
     </div>
   </nav>
 </header>

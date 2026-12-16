@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Hiba történt')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <p class="eyebrow">Hiba</p>
+  <h1>A kérés nem teljesíthető.</h1>
+  <p>Kérjük, térjen vissza a kezdőlapra, és próbálja újra.</p>
+  <a class="button" th:href="@{/}">Kezdőlap</a>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

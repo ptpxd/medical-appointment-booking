@@ -5,11 +5,14 @@ import hu.medicalappointment.booking.availability.application.ManageAvailability
 import hu.medicalappointment.booking.booking.application.CancelProviderBookingService.BookingNotFoundException;
 import hu.medicalappointment.booking.provider.application.ManageProviderProfileService.IncompleteProfileException;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.io.IOException;
 import java.util.Map;
 
 @RestControllerAdvice
@@ -27,7 +30,13 @@ public class ApiExceptionHandler {
  }
 
  @ExceptionHandler(SecurityException.class)
- ResponseEntity<Void> forbidden(SecurityException e){return ResponseEntity.status(HttpStatus.FORBIDDEN).build();}
+ void forbidden(SecurityException e, HttpServletRequest request, HttpServletResponse response) throws IOException {
+  if (request.getServletPath().startsWith("/api/")) {
+   response.setStatus(HttpStatus.FORBIDDEN.value());
+  } else {
+   response.sendError(HttpStatus.FORBIDDEN.value());
+  }
+ }
 
  @ExceptionHandler(BookingNotFoundException.class)
  ResponseEntity<Void> bookingNotFound(BookingNotFoundException e){return ResponseEntity.notFound().build();}

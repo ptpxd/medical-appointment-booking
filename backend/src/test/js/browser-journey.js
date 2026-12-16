@@ -199,6 +199,16 @@ async function main() {
     await ready('/', '#home-query');
     for (const width of [360, 768, 1280]) {
       await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+      for (const [url, message] of [['/bookings/mine', 'hozzáférése'], ['/nonexistent-page', 'nem található']]) {
+        await call('Page.navigate', { url: `${base}${url}` });
+        await ready(url, 'main a.button');
+        assert.ok((await evaluate('document.querySelector("main h1").textContent')).includes(message));
+        await checkWidth(width);
+        await focus('main a.button');
+        await enter();
+        await ready('/', '#home-query');
+      }
+      console.log(`${width}px: keyboard 403 and 404 recovery PASS`);
       await call('Page.navigate', { url: `${base}/provider/profile` });
       await ready('/provider/profile', '#display-name');
       await checkWidth(width);

@@ -1,5 +1,7 @@
 package hu.medicalappointment.booking.provider.web;
 
+import hu.medicalappointment.booking.common.web.NavigationModel;
+import jakarta.servlet.http.HttpServletRequest;
 import hu.medicalappointment.booking.availability.application.ManageAvailabilityService;
 import hu.medicalappointment.booking.availability.domain.AvailabilitySlot;
 import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlotJpaRepository;
@@ -268,8 +270,9 @@ public class ProviderPortalViewController {
 
  @ExceptionHandler(DataAccessException.class)
  @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
- public String handleStorageFailure(DataAccessException exception, Model model) {
+ public String handleStorageFailure(DataAccessException exception, Model model, HttpServletRequest request) {
   log.error("Unable to load provider portal data", exception);
+  model.addAttribute("navigation", NavigationModel.from(request));
   model.addAttribute("errorMessage", "A szolgáltatói adatok most nem érhetők el. Próbálja újra később.");
   return "error/service-unavailable";
  }

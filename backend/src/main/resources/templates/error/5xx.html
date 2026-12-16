@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Váratlan hiba')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <p class="eyebrow">Kiszolgálóhiba</p>
+  <h1>Váratlan hiba történt.</h1>
+  <p>Kérjük, próbálja újra később, vagy térjen vissza a kezdőlapra.</p>
+  <a class="button" th:href="@{/}">Kezdőlap</a>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

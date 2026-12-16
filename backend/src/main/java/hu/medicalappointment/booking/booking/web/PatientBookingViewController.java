@@ -1,5 +1,7 @@
 package hu.medicalappointment.booking.booking.web;
 
+import hu.medicalappointment.booking.common.web.NavigationModel;
+import jakarta.servlet.http.HttpServletRequest;
 import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlotJpaRepository;
 import hu.medicalappointment.booking.booking.application.CreateBookingService;
 import hu.medicalappointment.booking.booking.application.CancelProviderBookingService;
@@ -112,8 +114,9 @@ public class PatientBookingViewController {
 
  @ExceptionHandler(DataAccessException.class)
  @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
- public String handleReadFailure(DataAccessException exception, Model model) {
+ public String handleReadFailure(DataAccessException exception, Model model, HttpServletRequest request) {
   log.error("Unable to load patient booking view", exception);
+  model.addAttribute("navigation", NavigationModel.from(request));
   model.addAttribute("bookings", List.of());
   model.addAttribute("errorMessage", "A foglalási adatok most nem érhetők el. Próbálja újra később.");
   return "bookings/mine";

@@ -1,5 +1,6 @@
 package hu.medicalappointment.booking.provider.web;
 
+import hu.medicalappointment.booking.common.web.NavigationModel;
 import hu.medicalappointment.booking.availability.domain.AvailabilitySlot;
 import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlotJpaRepository;
 import hu.medicalappointment.booking.catalog.application.PublicServiceCatalog;
@@ -87,6 +88,7 @@ public class PublicProviderViewController {
  @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
  public String handleDataAccessFailure(DataAccessException exception, HttpServletRequest request, Model model) {
   log.error("Unable to load public provider view", exception);
+  model.addAttribute("navigation", NavigationModel.from(request));
   model.addAttribute("errorMessage", "A keresés most nem érhető el. Kérjük, próbálja újra később.");
   model.addAttribute("providers", List.of());
   model.addAttribute("query", request.getParameter("q"));

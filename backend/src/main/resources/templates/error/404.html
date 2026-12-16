@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Az oldal nem található')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <p class="eyebrow">404</p>
+  <h1>Az oldal nem található.</h1>
+  <p>Ellenőrizze a címet, vagy térjen vissza a kezdőlapra.</p>
+  <a class="button" th:href="@{/}">Kezdőlap</a>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

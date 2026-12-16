@@ -48,7 +48,7 @@ class BrowserJourneyCheck {
  @MockitoBean OutboxPublisher outbox;
 
  @Test
- void keyboardBookingAndCancellationWorkAtThreeWidths() throws Exception {
+ void keyboardJourneysAndErrorRecoveryWorkAtThreeWidths() throws Exception {
   UUID patient = UUID.randomUUID(), owner = UUID.randomUUID(), profile = UUID.randomUUID();
   UUID service = UUID.randomUUID(), slot = UUID.randomUUID();
   String email = patient + "@example.test";

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Hozzáférés megtagadva')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <p class="eyebrow">Hozzáférés megtagadva</p>
+  <h1>Ehhez az oldalhoz nincs hozzáférése.</h1>
+  <p>Az oldal más jogosultságot igényel, vagy a kérés biztonsági ellenőrzése sikertelen volt.</p>
+  <p>Ha másik fiókot szeretne használni, jelentkezzen ki, majd lépjen be a megfelelő fiókkal.</p>
+  <a class="button" th:href="@{/}">Kezdőlap</a>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>
