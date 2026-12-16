@@ -42,7 +42,7 @@ public class SecurityConfiguration {
        .requestMatchers("/api/providers/**", "/api/recommendations", "/", "/providers/**", "/recommendations", "/recommendations/**", "/api/settlements", "/css/**", "/js/**", "/webjars/**").permitAll()
        .requestMatchers("/api/provider/**", "/provider/**").hasRole("PROVIDER")
        .requestMatchers("/api/bookings/**").hasRole("PATIENT")
-       .requestMatchers("/bookings", "/bookings/**").permitAll()
+       .requestMatchers("/bookings", "/bookings/**", "/reviews/**").permitAll()
        .anyRequest().permitAll())
       .exceptionHandling(errors -> errors.authenticationEntryPoint(entryPoint))
       .formLogin(login -> login.loginPage("/login").permitAll()).logout(logout -> {});

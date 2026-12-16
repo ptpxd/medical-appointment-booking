@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Vélemények moderálása')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <h1>Vélemények moderálása</h1>
+  <p class="muted">A szakemberek által jelentett vélemények állnak elöl.</p>
+  <p th:if="${#lists.isEmpty(reviews)}">Nincs moderálható vélemény.</p>
+  <article class="card review" th:each="review : ${reviews}">
+    <p><strong th:text="${review.nickname}">Becenév</strong> →
+      <span th:text="${providerNames.get(review.providerProfileId)}">Szakember</span>
+      <span class="rating" th:text="${#strings.repeat('★', review.rating) + #strings.repeat('☆', 5 - review.rating)}">★★★★☆</span></p>
+    <p th:text="${review.body}">Vélemény</p>
+    <p class="meta"><span th:text="${review.status.label}">Állapot</span><span th:if="${review.reportedAt != null}"> · jelentve</span></p>
+    <form th:action="@{/operator/reviews/{id}(id=${review.id})}" method="post">
+      <button th:if="${review.status.name() == 'PUBLISHED'}" type="submit" name="action" value="hide">Elrejtés</button>
+      <button th:if="${review.status.name() == 'HIDDEN'}" type="submit" name="action" value="restore">Visszaállítás</button>
+    </form>
+  </article>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

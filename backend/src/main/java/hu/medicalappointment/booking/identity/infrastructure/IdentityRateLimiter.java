@@ -70,7 +70,8 @@ public class IdentityRateLimiter {
 
  private boolean isProtectedPath(String path) {
   return path.equals("/login") || path.equals("/register") || path.equals("/password/reset")
-      || path.equals("/password/reset/form") || path.equals("/bookings") || path.equals("/bookings/manage-request");
+      || path.equals("/password/reset/form") || path.equals("/bookings") || path.equals("/bookings/manage-request")
+      || path.matches("/providers/[^/]+/reviews");
  }
 
  private int increment(String kind, String value) {

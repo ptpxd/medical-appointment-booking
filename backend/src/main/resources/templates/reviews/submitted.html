@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Vélemény elküldve')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Vélemény</p>
+  <h1>Köszönjük a véleményét!</h1>
+  <section class="card">
+    <p>Ha ezzel az e-mail címmel volt már foglalása ennél a szakembernél, néhány percen belül megerősítő levelet küldünk.</p>
+    <p>A vélemény a levélben lévő hivatkozással, 48 órán belül történő megerősítés után jelenik meg, csak a becenevével.</p>
+  </section>
+  <p><a th:href="@{/providers}">Vissza a szakemberekhez</a></p>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

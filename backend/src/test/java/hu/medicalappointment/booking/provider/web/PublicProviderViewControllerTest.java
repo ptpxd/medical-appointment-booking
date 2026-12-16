@@ -37,6 +37,7 @@ class PublicProviderViewControllerTest {
  @MockitoBean private ProviderProfileJpaRepository profiles;
  @MockitoBean private PublicServiceCatalog catalog;
  @MockitoBean private AvailabilitySlotJpaRepository availability;
+ @MockitoBean private hu.medicalappointment.booking.review.application.ReviewService reviews;
 
  @Test
  void homepageWelcomesVisitorAndHasSearchAction() throws Exception {

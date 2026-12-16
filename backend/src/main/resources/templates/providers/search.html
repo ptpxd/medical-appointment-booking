@@ -18,6 +18,7 @@
     <article class="card" th:each="entry : ${providers}">
       <h2><a th:href="@{/providers/{id}(id=${entry.provider.id})}" th:text="${entry.provider.displayName}">Szakember neve</a></h2>
       <p class="muted" th:text="${entry.provider.address}">Rendelő címe</p>
+      <p class="rating" th:if="${ratings != null and ratings.get(entry.provider.id) != null}" th:text="|★ ${ratings.get(entry.provider.id).averageText()} (${ratings.get(entry.provider.id).total()} vélemény)|">★ 4,5 (12 vélemény)</p>
       <p th:if="${entry.provider.description != null}" th:text="${entry.provider.description}">Bemutatkozás</p>
       <ul th:if="${!#lists.isEmpty(entry.services)}" aria-label="Szolgáltatások">
         <li th:each="service : ${entry.services}" th:text="${service.name}">Szolgáltatás</li>

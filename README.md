@@ -84,6 +84,10 @@ Bekapcsolás: `BOOKING_GUEST_BOOKINGS_ENABLED=true`, a titokkezelőből származ
 
 A `dev` profil a vendégfoglalást, az értesítéseket és a Mailpitet (`localhost:1025`, webes felület: `http://localhost:8025`) bekapcsolja, és nyilvános, kizárólag helyi HMAC-kulcsot használ.
 
+### Vélemények
+
+Véleményt (becenév, 1–5 csillag, szöveg) az írhat, akinek az adott szakembernél megerősített, már elmúlt foglalása volt; a foglaláskor használt e-mail címet kell megadnia. A válasz mindig azonos, megerősítő levél csak jogosult címre megy ki; a vélemény a levélben kapott hivatkozással, 48 órán belül megerősítve jelenik meg, kizárólag a becenévvel. Szakemberenként e-mail címenként egy vélemény látszik: az újabb megerősített vélemény felváltja a régit. A szakember a **Vélemények** oldalon jelentheti a nem megfelelőt, a kezelő a **Vélemények moderálása** oldalon (`/operator/reviews`) elrejtheti vagy visszaállíthatja. A funkció a vendégfoglalással azonos beállításokat (levelezés, hivatkozás-aláírás) használja.
+
 ### Gépi API
 
 A `specs/001-medical-appointment-booking/contracts/openapi.yaml` tartalmazza a végpontokat és válaszokat. A nyilvános szolgáltatókeresés szöveg, szolgáltatás és koordinátapár szerinti szűrést támogat; a megadott sugárhoz koordinátapár szükséges. A foglalás és a szolgáltatói műveletek szerepkörös munkamenetet és CSRF-tokent igényelnek. API-névtérben hitelesítés hiányában 401, hibás jogosultságnál vagy CSRF-tokennél 403 a válasz; a böngészős oldalakon megmarad a bejelentkezési átirányítás.

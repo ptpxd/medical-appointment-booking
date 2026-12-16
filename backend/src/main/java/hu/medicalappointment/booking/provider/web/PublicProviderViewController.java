@@ -6,6 +6,7 @@ import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlo
 import hu.medicalappointment.booking.catalog.application.PublicServiceCatalog;
 import hu.medicalappointment.booking.catalog.domain.ServiceOffering;
 import hu.medicalappointment.booking.provider.domain.ProviderProfile;
+import hu.medicalappointment.booking.review.application.ReviewService;
 import hu.medicalappointment.booking.provider.infrastructure.ProviderProfileJpaRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -38,27 +39,35 @@ public class PublicProviderViewController {
  private final PublicServiceCatalog catalog;
  private final AvailabilitySlotJpaRepository availability;
  private final boolean guestBookingEnabled;
+ private final ReviewService reviews;
 
  public PublicProviderViewController(ProviderProfileJpaRepository profiles, PublicServiceCatalog catalog,
      AvailabilitySlotJpaRepository availability,
-     @org.springframework.beans.factory.annotation.Value("${booking.guest-bookings.enabled:false}") boolean guestBookingEnabled) {
+     @org.springframework.beans.factory.annotation.Value("${booking.guest-bookings.enabled:false}") boolean guestBookingEnabled,
+     ReviewService reviews) {
   this.profiles = profiles;
   this.catalog = catalog;
   this.availability = availability;
   this.guestBookingEnabled = guestBookingEnabled;
+  this.reviews = reviews;
  }
 
  @GetMapping("/")
  public String home(Model model) {
-  model.addAttribute("providers", findProviders(""));
+  addProviders(model, findProviders(""));
   return "home";
  }
 
  @GetMapping("/providers")
  public String search(@RequestParam(defaultValue = "") String q, Model model) {
   model.addAttribute("query", q);
-  model.addAttribute("providers", findProviders(q));
+  addProviders(model, findProviders(q));
   return "providers/search";
+ }
+
+ private void addProviders(Model model, List<ProviderCard> cards) {
+  model.addAttribute("providers", cards);
+  model.addAttribute("ratings", reviews.ratings(cards.stream().map(card -> card.provider().getId()).toList()));
  }
 
  @GetMapping("/providers/{providerId}")
@@ -86,6 +95,9 @@ public class PublicProviderViewController {
   model.addAttribute("availabilitySlots", openSlots);
   model.addAttribute("guestBookingEnabled", guestBookingEnabled);
   model.addAttribute("bookingKey", UUID.randomUUID());
+  model.addAttribute("reviewsEnabled", reviews.isAvailable());
+  model.addAttribute("reviews", reviews.publicReviews(providerId));
+  model.addAttribute("rating", reviews.ratings(List.of(providerId)).get(providerId));
   return "providers/detail";
  }
 

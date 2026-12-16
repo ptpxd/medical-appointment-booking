@@ -66,6 +66,42 @@
     </div>
     <p class="empty-state" th:if="${services == null or #lists.isEmpty(services)}">Ehhez a rendelőhöz jelenleg nincs közzétett szolgáltatás.</p>
   </section>
+  <section id="reviews" aria-labelledby="reviews-heading">
+    <h2 id="reviews-heading">Vélemények</h2>
+    <p th:if="${rating != null}" class="rating" th:text="|★ ${rating.averageText()} (${rating.total()} vélemény)|">★ 4,5 (12 vélemény)</p>
+    <p th:if="${rating == null}" class="muted">Még nincs vélemény.</p>
+    <article class="card review" th:each="review : ${reviews}">
+      <p><strong th:text="${review.nickname}">Becenév</strong>
+        <span class="rating" th:text="${#strings.repeat('★', review.rating) + #strings.repeat('☆', 5 - review.rating)}"
+              th:attr="aria-label=|${review.rating} az 5-ből|">★★★★☆</span>
+        <span class="meta" th:text="${#temporals.format(review.confirmedAt, 'yyyy. MM. dd.')}">Dátum</span></p>
+      <p th:text="${review.body}">Vélemény</p>
+    </article>
+    <details th:if="${reviewsEnabled}" class="card" th:open="${reviewError != null}">
+      <summary>Vélemény írása</summary>
+      <p class="meta">Véleményt az írhat, aki ennél a szakembernél már járt. Adja meg a foglaláskor használt e-mail címét: a megerősítő hivatkozást oda küldjük. Nyilvánosan csak a becenév jelenik meg.</p>
+      <p class="notice notice-error" th:if="${reviewError != null}" th:text="${reviewError}">Hiba</p>
+      <form class="form-stack" th:action="@{/providers/{id}/reviews(id=${provider.id})}" method="post">
+        <label for="review-nickname">Becenév
+          <input id="review-nickname" name="nickname" minlength="2" maxlength="40" required th:value="${reviewNickname}">
+        </label>
+        <fieldset class="rating-input">
+          <legend>Értékelés</legend>
+          <label th:each="value : ${ {5, 4, 3, 2, 1} }">
+            <input type="radio" name="rating" th:value="${value}" required th:checked="${reviewRating == value}">
+            <span th:text="|${value} ★|">5 ★</span>
+          </label>
+        </fieldset>
+        <label for="review-body">Vélemény
+          <textarea id="review-body" name="body" maxlength="2000" required th:text="${reviewBody}"></textarea>
+        </label>
+        <label for="review-email">E-mail cím (nem jelenik meg)
+          <input id="review-email" name="email" type="email" maxlength="254" required autocomplete="email" th:value="${reviewEmail}">
+        </label>
+        <div class="form-actions"><button type="submit">Vélemény küldése</button></div>
+      </form>
+    </details>
+  </section>
   <p><a th:href="@{/providers}">Vissza a szakemberekhez</a></p>
 </main>
 <footer th:replace="~{layout :: footer}"></footer>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Vélemény közzététele')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Vélemény</p>
+  <h1>Vélemény közzététele</h1>
+  <section class="card review">
+    <p>Szakember: <strong th:text="${provider.displayName}">Szakember</strong></p>
+    <p><strong th:text="${review.nickname}">Becenév</strong>
+      <span class="rating" th:text="${#strings.repeat('★', review.rating) + #strings.repeat('☆', 5 - review.rating)}">★★★★☆</span></p>
+    <p th:text="${review.body}">Vélemény</p>
+    <form th:if="${pending}" th:action="@{/reviews/confirm}" method="post" class="form-actions">
+      <input type="hidden" name="id" th:value="${review.id}">
+      <input type="hidden" name="token" th:value="${token}">
+      <button type="submit">Vélemény közzététele</button>
+    </form>
+    <p th:if="${review.status.name() == 'PUBLISHED'}" class="notice">Ez a vélemény már megjelent.</p>
+    <p th:if="${!pending and review.status.name() == 'PENDING_EMAIL'}" class="notice">A megerősítési határidő lejárt; írja meg újra a véleményét.</p>
+  </section>
+  <p><a th:href="@{/providers/{id}(id=${provider.id})}">Vissza a szakember oldalára</a></p>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

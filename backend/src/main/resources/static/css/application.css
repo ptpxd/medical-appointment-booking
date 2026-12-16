@@ -110,3 +110,8 @@ label.checkbox { display: flex; gap: .6rem; align-items: flex-start; font-weight
 label.checkbox input { width: auto; margin-top: .25rem; }
 .booking-summary dt { font-weight: 600; }
 .booking-summary dd { margin: 0 0 .6rem; }
+.rating { color: #a15c00; font-weight: 600; }
+.review p { margin: .3rem 0; }
+fieldset.rating-input { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .75rem; }
+fieldset.rating-input label { display: flex; gap: .3rem; align-items: center; font-weight: normal; }
+fieldset.rating-input input { width: auto; }

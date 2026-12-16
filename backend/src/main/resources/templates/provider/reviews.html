@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Vélemények')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Szolgáltatói felület</p>
+  <h1>Vélemények</h1>
+  <p class="muted">Ha egy vélemény sértő vagy nem valós, jelentse: a kezelő ellenőrzi és szükség esetén elrejti.</p>
+  <section class="empty-state" th:if="${#lists.isEmpty(reviews)}"><p>Még nincs vélemény.</p></section>
+  <article class="card review" th:each="review : ${reviews}">
+    <p><strong th:text="${review.nickname}">Becenév</strong>
+      <span class="rating" th:text="${#strings.repeat('★', review.rating) + #strings.repeat('☆', 5 - review.rating)}">★★★★☆</span>
+      <span class="meta" th:text="${review.status.label}">Állapot</span></p>
+    <p th:text="${review.body}">Vélemény</p>
+    <p class="meta" th:if="${review.reportedAt != null}">Jelentve, a kezelő ellenőrzésére vár.</p>
+    <form th:if="${review.reportedAt == null and review.status.name() == 'PUBLISHED'}"
+          th:action="@{/provider/reviews/{id}/report(id=${review.id})}" method="post">
+      <button type="submit">Jelentés a kezelőnek</button>
+    </form>
+  </article>
+  <p><a th:href="@{/provider/profile}">Vissza a profilhoz</a></p>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

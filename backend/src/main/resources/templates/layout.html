@@ -18,6 +18,7 @@
       <a th:if="${navigation.provider}" th:href="@{/provider/profile}">Szolgáltatóknak</a>
       <a th:if="${navigation.patient}" th:href="@{/provider-approval}">Szolgáltatói jogosultság kérése</a>
       <a th:if="${navigation.operator}" th:href="@{/operator/provider-approvals}">Szolgáltatói kérelmek</a>
+      <a th:if="${navigation.operator}" th:href="@{/operator/reviews}">Vélemények moderálása</a>
       <a class="nav-login" th:if="${!navigation.authenticated}" th:href="@{/login}">Belépés</a>
       <a th:if="${navigation.authenticated}" th:href="@{/logout}">Kijelentkezés</a>
     </div>

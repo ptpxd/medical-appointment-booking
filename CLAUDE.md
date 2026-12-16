@@ -18,6 +18,7 @@ Ezt a fájlt a Claude Code minden munkamenet elején automatikusan beolvassa. Id
 | `booking` | Vendégfoglalás (kérés → e-mailes megerősítés → kezelő hivatkozás), lejárat, lemondás, idempotencia; a fiókos `/api/bookings` csak gépi ügyfeleknek maradt |
 | `recommendation` | Ajánlott időpontok távolság és idő szerint |
 | `notification` | Értesítő e-mailek (RabbitMQ-fogyasztó + SMTP), alapból kikapcsolva (dev-ben bekapcsolva) |
+| `review` | Vélemények: beküldés, e-mailes megerősítés, nyilvános lista és átlag, szakemberi jelentés, kezelői moderálás |
 | `common` | Outbox, AMQP, metrikák, API-hibakezelés, `EmailLinkSigner` (HMAC-hivatkozások), `email_outbox` levélsor |
 
 ## Parancsok (PowerShell, gyökérből)
@@ -61,7 +62,7 @@ Dev fiókok: `provider@example.test` (szolgáltató) és `patient@example.test` 
 - [x] Alap ellátáskategóriák, kötelező választás
 - [x] Településlista; a profilon cím koordináta és időzóna nélkül; ajánlásnál településválasztó sugár helyett
 - [x] Vendégfoglalás e-mail-megerősítéssel; a páciens-belépés megszűnik
-- [ ] Vélemények (becenév, e-mail-megerősítés, moderálás)
+- [x] Vélemények (becenév, e-mail-megerősítés, moderálás)
 - [ ] Rendelőfotók feltöltése és galéria
 
 A további, nem az ötletlistából származó hiányok (üzemeltetés, tesztek, API) a `KODFELDERITES_ES_HIANYLISTA.md`-ben vannak.
