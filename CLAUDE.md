@@ -36,7 +36,7 @@ Dev fiókok: `provider@example.test` és `patient@example.test`, jelszó: `local
 - **Flyway:** meglévő migrációt soha nem módosítunk; mindig új `V<n>__leiras.sql` kell. A legutóbbi számot a `backend/src/main/resources/db/migration/` mutatja. A Hibernate `validate` módban fut, ezért az entitásnak egyeznie kell a sémával.
 - **Alapelvek** (`.specify/memory/constitution.md`): olvasható kód, egyértelmű felelősség, a legegyszerűbb megoldás, a meglévő minták követése, kockázattal arányos tesztek. A hiba látható legyen; nem lehet hamis sikerjelzés.
 - A `dev` profil memóriabeli fiókokat használ; a regisztráció és a jelszó-visszaállítás ott 404-et ad.
-- A Testcontainers-tesztek (`disabledWithoutDocker = true`) **Docker nélkül csendben kimaradnak**. Ilyenkor ezt jelezni kell, nem „zöld”-nek tekinteni.
+- A Testcontainers-tesztek (`disabledWithoutDocker = true`) **Docker nélkül csendben kimaradnak**. Ilyenkor ezt jelezni kell, nem „zöld”-nek tekinteni. A Docker 29-hez legalább Testcontainers 1.21.4 kell (régebbivel minden Docker-teszt „skipped”).
 - A `BrowserJourneyCheck` és a `SearchPerformanceCheck` neve nem illeszkedik a Surefire mintájára: a `mvn test` nem futtatja őket, csak kézzel indíthatók (`-Dtest=...`).
 - A koordináták és az időzóna a **szolgáltatói profilon** vannak, nem a szolgáltatáson. Az időpontok megjelenítése mindig a profil zónájában történik.
 - A szolgáltatói portál kontrollere több helyen közvetlenül JPA-repót használ. Ez meglévő minta; új kódnál inkább application-szolgáltatást használj.
@@ -54,10 +54,10 @@ Dev fiókok: `provider@example.test` és `patient@example.test`, jelszó: `local
 
 ## Backlog (forrás: `otletek.txt`; részletes terv a `KODFELDERITES_ES_HIANYLISTA.md` 7. szakaszában)
 
-- [ ] „Nincs találat” csak tényleges keresés után jelenjen meg (kereső, ajánlás)
-- [ ] Ajánlásnál az időszak dátumválasztóval, óra nélkül
-- [ ] Térképhiba javítása („A térkép most nem érhető el. <cím>”): Leaflet verzió rögzítése, helyi kiszolgálás
-- [ ] Alap ellátáskategóriák, kötelező választás
+- [x] „Nincs találat” csak tényleges keresés után jelenjen meg (kereső, ajánlás)
+- [x] Ajánlásnál az időszak dátumválasztóval, óra nélkül
+- [x] Térképhiba javítása („A térkép most nem érhető el. <cím>”): a profilnak nem volt koordinátája; Leaflet 1.9.4 webjarból, külön üzenet a hiányzó helyre és a betöltési hibára
+- [x] Alap ellátáskategóriák, kötelező választás
 - [ ] Településlista; a profilon cím koordináta és időzóna nélkül; ajánlásnál településválasztó sugár helyett
 - [ ] Vendégfoglalás e-mail-megerősítéssel; a páciens-belépés megszűnik
 - [ ] Vélemények (becenév, e-mail-megerősítés, moderálás)

@@ -31,25 +31,16 @@ public class ManageServiceCatalog {
   this.slots = slots;
  }
 
- @Transactional
- public ServiceOffering create(UUID ownerId, UUID profileId, String name, String description, Integer duration) {
-  return create(ownerId, profileId, name, description, duration, null);
- }
-
+ /** Új szolgáltatás; az ellátáskategória kötelező, és csak előre megadott (alap) kategória lehet. */
  @Transactional
  public ServiceOffering create(UUID ownerId, UUID profileId, String name, String description, Integer duration, UUID categoryId) {
-  if (profileId == null) throw new IllegalArgumentException("profileId is required");
+  if (profileId == null) throw new IllegalArgumentException("Előbb hozza létre a szolgáltatói profilját.");
   var profile = profiles.findForUpdate(profileId).orElseThrow(() -> new EntityNotFoundException("Profile not found"));
   if (!Objects.equals(profile.getOwnerUserId(), ownerId)) throw new SecurityException("Profile owner mismatch");
-  if (name == null || name.isBlank() || name.length() > 160) throw new IllegalArgumentException("Invalid name");
-  if (description != null && description.length() > 4000) throw new IllegalArgumentException("Invalid description");
-  if (duration == null || duration < 1 || duration > 480) throw new IllegalArgumentException("Invalid durationMinutes");
-  if (categoryId == null) {
-   categoryId = UUID.randomUUID();
-   categories.save(new ServiceCategory(categoryId, name.strip()));
-  } else if (!categories.existsById(categoryId)) {
-   throw new IllegalArgumentException("Unknown service category");
-  }
+  validate(name, description, duration);
+  boolean predefinedCategory = categoryId != null
+      && categories.findById(categoryId).map(ServiceCategory::isPredefined).orElse(false);
+  if (!predefinedCategory) throw new IllegalArgumentException("Válasszon ellátáskategóriát a listából.");
   var offering = new ServiceOffering(UUID.randomUUID(), profileId, name, duration);
   offering.setDescription(description);
   offering.setCategoryId(categoryId);
@@ -61,13 +52,14 @@ public class ManageServiceCatalog {
      Integer duration, UUID categoryId, ServiceOffering.Status status) {
   var profile = profiles.findForUpdate(profileId).orElseThrow();
   if (!Objects.equals(profile.getOwnerUserId(), ownerId)) throw new SecurityException("Profile owner mismatch");
-  var offering = services.findById(serviceId).orElseThrow(() -> new IllegalArgumentException("Service not found"));
+  var offering = services.findById(serviceId).orElseThrow(() -> new IllegalArgumentException("A szolgáltatás nem található."));
   if (!Objects.equals(offering.getProviderProfileId(), profileId)) throw new SecurityException("Foreign service");
-  if (name == null || name.isBlank() || name.length() > 160) throw new IllegalArgumentException("Invalid name");
-  if (description != null && description.length() > 4000) throw new IllegalArgumentException("Invalid description");
-  if (duration == null || duration < 1 || duration > 480) throw new IllegalArgumentException("Invalid durationMinutes");
-  if (categoryId == null || !categories.existsById(categoryId)) throw new IllegalArgumentException("Unknown service category");
-  if (status == null) throw new IllegalArgumentException("Invalid service status");
+  validate(name, description, duration);
+  // A régi, automatikusan létrehozott kategória megtartható; váltani csak alapkategóriára lehet.
+  boolean allowedCategory = categoryId != null && (categoryId.equals(offering.getCategoryId())
+      || categories.findById(categoryId).map(ServiceCategory::isPredefined).orElse(false));
+  if (!allowedCategory) throw new IllegalArgumentException("Válasszon ellátáskategóriát a listából.");
+  if (status == null) throw new IllegalArgumentException("Válassza ki a szolgáltatás állapotát.");
   if (!duration.equals(offering.getDurationMinutes())
       && slots.existsByServiceIdAndStatusInAndStartsAtAfter(serviceId,
           List.of(AvailabilitySlot.Status.OPEN, AvailabilitySlot.Status.BOOKED), OffsetDateTime.now())) {
@@ -78,5 +70,14 @@ public class ManageServiceCatalog {
   offering.setDurationMinutes(duration);
   offering.setCategoryId(categoryId);
   offering.setStatus(status);
+ }
+
+ private static void validate(String name, String description, Integer duration) {
+  if (name == null || name.isBlank() || name.length() > 160)
+   throw new IllegalArgumentException("A megnevezés kötelező, legfeljebb 160 karakter.");
+  if (description != null && description.length() > 4000)
+   throw new IllegalArgumentException("A leírás legfeljebb 4000 karakter lehet.");
+  if (duration == null || duration < 1 || duration > 480)
+   throw new IllegalArgumentException("Az időtartam 1 és 480 perc között lehet.");
  }
 }

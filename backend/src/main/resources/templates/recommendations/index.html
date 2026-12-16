@@ -12,7 +12,7 @@
     <select id="service-id" name="categoryId" required>
       <option value="">Válasszon szolgáltatást</option>
       <option th:each="category : ${categories}" th:value="${category.id}" th:selected="${category.id == categoryId}"
-              th:text="|${category.name} (${category.id})|">Kategória</option>
+              th:text="${category.name}">Kategória</option>
     </select>
     <label for="latitude">Szélességi fok</label>
     <input id="latitude" name="latitude" type="number" step="any" min="-90" max="90" th:value="${latitude}" required>
@@ -20,11 +20,12 @@
     <input id="longitude" name="longitude" type="number" step="any" min="-180" max="180" th:value="${longitude}" required>
     <label for="radius">Keresési sugár (km)</label>
     <input id="radius" name="radiusKm" type="number" step="any" min="1" max="500" th:value="${radiusKm}" required>
-    <p class="meta">Időszak megadásakor adja meg az UTC-eltolást is, például 2027-01-15T10:00:00+01:00.</p>
-    <label for="from">Időszak kezdete (nem kötelező)</label>
-    <input id="from" name="from" type="text" th:value="${from}" placeholder="2027-01-15T10:00:00+01:00">
-    <label for="to">Időszak vége (nem kötelező)</label>
-    <input id="to" name="to" type="text" th:value="${to}" placeholder="2027-01-16T10:00:00+01:00">
+    <label for="from">Első nap (nem kötelező)</label>
+    <input id="from" name="from" type="date" th:value="${from}">
+    <label for="to">Utolsó nap (nem kötelező)</label>
+    <input id="to" name="to" type="date" th:value="${to}">
+    <p class="meta">Üresen hagyva a következő egy év időpontjai közül ajánlunk.</p>
+    <input type="hidden" name="search" value="1">
     <p class="meta">A rangsor a megadott helytől mért távolságot és az időpont kezdetét veszi figyelembe.</p>
     <div class="form-actions"><button type="submit">Ajánlások megtekintése</button></div>
   </form>
@@ -37,7 +38,7 @@
       <p class="meta" th:text="${item.reason}">Ajánlás oka</p>
     </article>
   </section>
-  <section class="empty-state" th:if="${(serviceId != null or categoryId != null) and (recommendations == null or #lists.isEmpty(recommendations)) and errorMessage == null}">
+  <section class="empty-state" th:if="${searched and (recommendations == null or #lists.isEmpty(recommendations)) and errorMessage == null}">
     <h2>Most nincs megfelelő ajánlat</h2>
     <p>Próbáljon később visszatérni, vagy válasszon másik szolgáltatást.</p>
   </section>

@@ -12,6 +12,7 @@ import java.util.UUID;
 public class ServiceCategory {
  @Id private UUID id;
  @Column(nullable = false) private String name;
+ @Column(nullable = false) private boolean predefined;
 
  protected ServiceCategory() {}
 
@@ -22,4 +23,5 @@ public class ServiceCategory {
 
  public UUID getId() { return id; }
  public String getName() { return name; }
+ public boolean isPredefined() { return predefined; }
 }

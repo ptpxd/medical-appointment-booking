@@ -16,8 +16,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -31,6 +31,8 @@ import java.util.stream.Collectors;
 
 @Controller
 public class RecommendationViewController {
+ static final ZoneId SEARCH_ZONE = ZoneId.of("Europe/Budapest");
+ static final int MAX_WINDOW_DAYS = 366;
  private static final Logger log = LoggerFactory.getLogger(RecommendationViewController.class);
  private final RecommendAppointmentsService recommendations;
  private final PublicServiceCatalog catalog;
@@ -45,15 +47,21 @@ public class RecommendationViewController {
   this.categories = categories;
  }
 
+ /**
+  * HTML-es ajánlókeresés. Keresés csak az űrlapból küldött ({@code search} paraméteres) kérésre indul;
+  * a szolgáltatói oldalról érkező {@code serviceId} csak előválasztja a kategóriát. Az időszak naptári
+  * napokban értendő: a kezdőnap 0:00-tól a zárónap végéig, magyarországi idő szerint.
+  */
  @GetMapping("/recommendations")
  public String index(@RequestParam(required = false) UUID serviceId,
      @RequestParam(required = false) UUID categoryId,
      @RequestParam(required = false) String from,
      @RequestParam(required = false) String to,
+     @RequestParam(required = false) String search,
      @RequestParam(defaultValue = "47.4979") double latitude,
      @RequestParam(defaultValue = "19.0402") double longitude,
      @RequestParam(defaultValue = "500") double radiusKm, Model model, HttpServletResponse response) {
-  model.addAttribute("serviceId", serviceId);
+  model.addAttribute("searched", false);
   model.addAttribute("categoryId", categoryId);
   model.addAttribute("from", from);
   model.addAttribute("to", to);
@@ -69,16 +77,23 @@ public class RecommendationViewController {
        .filter(Objects::nonNull).collect(Collectors.toSet());
    model.addAttribute("categories", categories.findAllByOrderByNameAscIdAsc().stream()
        .filter(category -> visibleCategories.contains(category.getId())).toList());
-   if (serviceId == null && categoryId == null) return "recommendations/index";
-   List<ServiceOffering> selected = services.stream()
-       .filter(service -> categoryId != null ? categoryId.equals(service.getCategoryId()) : serviceId.equals(service.getId()))
-       .toList();
-   if ((serviceId != null && categoryId != null) || selected.isEmpty()) {
-    model.addAttribute("errorMessage", "Válasszon egy közzétett szolgáltatást az ajánlások megtekintéséhez.");
+   UUID selectedCategory = categoryId != null ? categoryId : services.stream()
+       .filter(service -> service.getId().equals(serviceId)).map(ServiceOffering::getCategoryId)
+       .findFirst().orElse(null);
+   model.addAttribute("categoryId", selectedCategory);
+   if (search == null) return "recommendations/index";
+   List<ServiceOffering> selected = selectedCategory == null ? List.of() : services.stream()
+       .filter(service -> selectedCategory.equals(service.getCategoryId())).toList();
+   if (selected.isEmpty()) {
+    model.addAttribute("errorMessage", "Válasszon egy ellátáskategóriát az ajánlások megtekintéséhez.");
     return "recommendations/index";
    }
-   OffsetDateTime fromTime = from == null || from.isBlank() ? null : OffsetDateTime.parse(from);
-   OffsetDateTime toTime = to == null || to.isBlank() ? null : OffsetDateTime.parse(to);
+   OffsetDateTime fromTime = startOfDay(from);
+   OffsetDateTime toTime = endOfDay(to);
+   if (fromTime != null && toTime != null
+       && (!fromTime.isBefore(toTime) || fromTime.plusDays(MAX_WINDOW_DAYS).isBefore(toTime))) {
+    throw new IllegalArgumentException("Invalid date window");
+   }
    List<RecommendationView> results = selected.stream()
        .flatMap(offering -> recommendations.recommend(offering.getId(), latitude, longitude, radiusKm, fromTime, toTime)
        .stream()
@@ -95,10 +110,12 @@ public class RecommendationViewController {
            .thenComparing(RecommendationView::startsAt))
        .toList();
    model.addAttribute("recommendations", results);
+   model.addAttribute("searched", true);
    return "recommendations/index";
   } catch (IllegalArgumentException | DateTimeParseException exception) {
    model.addAttribute("services", services);
-   model.addAttribute("errorMessage", "Ellenőrizze a megadott időszakot és keresési feltételeket.");
+   model.addAttribute("errorMessage",
+       "Ellenőrizze az időszakot: a záró nap nem lehet a kezdő nap előtt, és legfeljebb egy év választható.");
    return "recommendations/index";
   } catch (DataAccessException exception) {
    log.error("Unable to load appointment recommendations", exception);
@@ -107,6 +124,16 @@ public class RecommendationViewController {
    model.addAttribute("errorMessage", "Az ajánlások most nem érhetők el. Próbálja újra később.");
    return "recommendations/index";
   }
+ }
+
+ static OffsetDateTime startOfDay(String date) {
+  if (date == null || date.isBlank()) return null;
+  return LocalDate.parse(date).atStartOfDay(SEARCH_ZONE).toOffsetDateTime();
+ }
+
+ static OffsetDateTime endOfDay(String date) {
+  if (date == null || date.isBlank()) return null;
+  return LocalDate.parse(date).plusDays(1).atStartOfDay(SEARCH_ZONE).toOffsetDateTime();
  }
 
  public record RecommendationView(ProviderProfile provider, UUID serviceId, String serviceName, UUID slotId,

@@ -11,7 +11,7 @@
   <section class="card" aria-labelledby="location-heading">
     <h2 id="location-heading">Rendelő</h2>
     <address th:text="${provider.address}">Rendelő címe</address>
-    <a th:href="@{/providers/{id}/map(id=${provider.id})}">Helyszín térképen</a>
+    <a th:if="${provider.latitude != null and provider.longitude != null}" th:href="@{/providers/{id}/map(id=${provider.id})}">Helyszín térképen</a>
     <p th:if="${provider.publicContact != null}">
       <span>Kapcsolat: </span><span th:text="${provider.publicContact}">Elérhetőség</span>
     </p>

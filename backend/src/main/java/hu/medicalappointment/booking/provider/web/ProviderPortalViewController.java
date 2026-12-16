@@ -12,6 +12,7 @@ import hu.medicalappointment.booking.booking.infrastructure.BookingJpaRepository
 import hu.medicalappointment.booking.catalog.application.ManageServiceCatalog;
 import hu.medicalappointment.booking.catalog.domain.ServiceOffering;
 import hu.medicalappointment.booking.catalog.infrastructure.ServiceOfferingJpaRepository;
+import hu.medicalappointment.booking.catalog.domain.ServiceCategory;
 import hu.medicalappointment.booking.catalog.infrastructure.ServiceCategoryJpaRepository;
 import hu.medicalappointment.booking.identity.domain.User;
 import hu.medicalappointment.booking.identity.infrastructure.UserJpaRepository;
@@ -41,6 +42,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Controller
 public class ProviderPortalViewController {
@@ -129,7 +131,9 @@ public class ProviderPortalViewController {
   ProviderProfile profile = ownProfile(currentUser(principal));
   model.addAttribute("profile", profile);
   model.addAttribute("services", services.findByProviderProfileId(profile.getId()));
-  model.addAttribute("categories", categories.findAllByOrderByNameAscIdAsc());
+  model.addAttribute("categories", categories.findByPredefinedTrueOrderByNameAsc());
+  model.addAttribute("categoryNames", categories.findAllByOrderByNameAscIdAsc().stream()
+      .collect(Collectors.toMap(ServiceCategory::getId, ServiceCategory::getName)));
   return "provider/services";
  }
 

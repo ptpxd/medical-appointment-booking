@@ -5,6 +5,7 @@ import hu.medicalappointment.booking.common.infrastructure.OutboxPublisher;
 import hu.medicalappointment.booking.booking.application.CreateBookingService;
 import hu.medicalappointment.booking.catalog.application.ManageServiceCatalog;
 import hu.medicalappointment.booking.catalog.domain.ServiceOffering;
+import hu.medicalappointment.booking.catalog.infrastructure.ServiceCategoryJpaRepository;
 import hu.medicalappointment.booking.identity.infrastructure.UserJpaRepository;
 import hu.medicalappointment.booking.provider.application.ManageProviderProfileService;
 import org.junit.jupiter.api.Test;
@@ -51,6 +52,7 @@ class ProviderAvailabilityIntegrationTest {
   registry.add("spring.datasource.username", postgres::getUsername);
   registry.add("spring.datasource.password", postgres::getPassword);
  }
+ @Autowired ServiceCategoryJpaRepository categories;
  @Autowired ManageAvailabilityService availability;
  @Autowired JdbcTemplate jdbc;
  @Autowired MockMvc mvc;
@@ -200,7 +202,8 @@ class ProviderAvailabilityIntegrationTest {
   jdbc.update("INSERT INTO app_user(id,email,password_hash,role,status) VALUES (?,?,'hash','PROVIDER','ACTIVE'),(?,?,'hash','PATIENT','ACTIVE')",
       owner, owner + "@example.test", patient, patient + "@example.test");
   jdbc.update("INSERT INTO provider_profile(id,owner_user_id,status,display_name,address) VALUES (?,?,'PUBLISHED','Rendelő','Cím')", profile, owner);
-  var service = catalog.create(owner, profile, "Vizsgálat", null, 30);
+  var service = catalog.create(owner, profile, "Vizsgálat", null, 30,
+      categories.findByPredefinedTrueOrderByNameAsc().get(0).getId());
   OffsetDateTime start = OffsetDateTime.now(ZoneOffset.UTC).plusDays(3).withNano(0);
   var slot = availability.create(owner, profile, service.getId(), start, start.plusMinutes(30));
   var other = availability.create(owner, profile, service.getId(), start.plusHours(2), start.plusHours(2).plusMinutes(30));

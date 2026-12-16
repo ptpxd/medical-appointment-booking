@@ -158,7 +158,7 @@ class PublicProviderViewControllerTest {
       .andExpect(status().isOk())
       .andExpect(view().name("providers/map"))
       .andExpect(content().string(containsString("Budapest")))
-      .andExpect(content().string(containsString("A helyszín térképen nem jeleníthető meg")));
+      .andExpect(content().string(containsString("a helyszín térképen nem jeleníthető meg")));
  }
 
  @Test
@@ -176,5 +176,18 @@ class PublicProviderViewControllerTest {
   provider.update("Rendelő A", "Bemutatkozás", null, "Budapest", null, null, "Europe/Budapest");
   provider.publish();
   return provider;
+ }
+
+ @Test
+ void emptySearchStatesDistinguishNoQueryFromNoMatch() throws Exception {
+  when(profiles.findByStatus(ProviderProfile.Status.PUBLISHED)).thenReturn(java.util.List.of());
+
+  mvc.perform(get("/providers"))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("Még nincs közzétett szakember")))
+      .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Most nincs találat"))));
+  mvc.perform(get("/providers").param("q", "fogászat"))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("Most nincs találat")));
  }
 }

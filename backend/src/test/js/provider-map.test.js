@@ -38,11 +38,18 @@ test('popup displays malicious address as text rather than markup', () => {
   assert.equal(map.popup().textContent, address);
 });
 
-test('unavailable Leaflet leaves a readable error and address', () => {
+test('unavailable Leaflet leaves a readable load error pointing to the address', () => {
   const map = setup(false);
   map.render('provider-map', 47.5, 19.0, 'Teszt utca 1.');
-  assert.match(map.mapElement.textContent, /nem érhető el/);
-  assert.match(map.mapElement.textContent, /Teszt utca 1/);
+  assert.match(map.mapElement.textContent, /nem sikerült betölteni/);
+  assert.match(map.mapElement.textContent, /címe fent olvasható/);
+});
+
+test('missing coordinates hide the map area instead of reporting a load failure', () => {
+  const map = setup();
+  map.render('provider-map', NaN, NaN, 'Kossuth utca 49. 4. emelet 14. ajtó');
+  assert.equal(map.mapElement.hidden, true);
+  assert.equal(map.mapElement.textContent, '');
 });
 
 test('tile failures are visible even when Leaflet is loaded', () => {

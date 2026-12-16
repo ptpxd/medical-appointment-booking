@@ -1,6 +1,9 @@
 package hu.medicalappointment.booking.catalog.integration;
 
 import hu.medicalappointment.booking.catalog.application.ManageServiceCatalog;
+import hu.medicalappointment.booking.catalog.domain.ServiceCategory;
+import hu.medicalappointment.booking.catalog.domain.ServiceOffering;
+import hu.medicalappointment.booking.catalog.infrastructure.ServiceCategoryJpaRepository;
 import hu.medicalappointment.booking.common.infrastructure.OutboxPublisher;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
@@ -29,22 +32,48 @@ class ServiceCategoryIntegrationTest {
   registry.add("spring.datasource.password", postgres::getPassword);
  }
  @Autowired ManageServiceCatalog catalog;
+ @Autowired ServiceCategoryJpaRepository categories;
  @Autowired JdbcTemplate jdbc;
  @MockitoBean OutboxPublisher outbox;
 
  @Test
- void explicitCategoryCanBeSharedWithoutMergingUnrelatedServices() {
+ void newServicesRequireAPredefinedCategoryAndShareIt() {
   UUID owner = UUID.randomUUID(), profile = UUID.randomUUID();
   jdbc.update("INSERT INTO app_user(id,email,password_hash,role,status) VALUES (?,?,'hash','PROVIDER','ACTIVE')", owner, owner + "@example.test");
   jdbc.update("INSERT INTO provider_profile(id,owner_user_id,status) VALUES (?,?,'DRAFT')", profile, owner);
-  var first = catalog.create(owner, profile, "Vizsgálat", null, 30);
-  var separate = catalog.create(owner, profile, "Vizsgálat", null, 30);
-  var shared = catalog.create(owner, profile, "Kontroll", null, 30, first.getCategoryId());
-  assertThat(first.getCategoryId()).isNotNull().isNotEqualTo(separate.getCategoryId()).isEqualTo(shared.getCategoryId());
+  var predefined = categories.findByPredefinedTrueOrderByNameAsc();
+  assertThat(predefined).extracting(ServiceCategory::getName).contains("Fogászat", "Háziorvosi rendelés");
+  UUID dentistry = predefined.stream().filter(c -> c.getName().equals("Fogászat")).findFirst().orElseThrow().getId();
+  var first = catalog.create(owner, profile, "Fogkőeltávolítás", null, 30, dentistry);
+  var second = catalog.create(owner, profile, "Tömés", null, 45, dentistry);
+  assertThat(first.getCategoryId()).isEqualTo(dentistry).isEqualTo(second.getCategoryId());
+  long before = categories.count();
+  assertThatThrownBy(() -> catalog.create(owner, profile, "Kategória nélkül", null, 30, null))
+      .isInstanceOf(IllegalArgumentException.class);
   assertThatThrownBy(() -> catalog.create(owner, profile, "Hibás", null, 30, UUID.randomUUID()))
       .isInstanceOf(IllegalArgumentException.class);
-  assertThatThrownBy(() -> catalog.create(UUID.randomUUID(), profile, "Idegen", null, 30, first.getCategoryId()))
+  UUID legacy = UUID.randomUUID();
+  jdbc.update("INSERT INTO service_category(id,name) VALUES (?, 'Régi önálló kategória')", legacy);
+  assertThatThrownBy(() -> catalog.create(owner, profile, "Régi", null, 30, legacy))
+      .isInstanceOf(IllegalArgumentException.class);
+  assertThat(categories.count()).isEqualTo(before + 1);
+  assertThatThrownBy(() -> catalog.create(UUID.randomUUID(), profile, "Idegen", null, 30, dentistry))
       .isInstanceOf(SecurityException.class);
+ }
+
+ @Test
+ void existingServiceMayKeepItsLegacyCategory() {
+  UUID owner = UUID.randomUUID(), profile = UUID.randomUUID(), legacy = UUID.randomUUID(), service = UUID.randomUUID();
+  jdbc.update("INSERT INTO app_user(id,email,password_hash,role,status) VALUES (?,?,'hash','PROVIDER','ACTIVE')", owner, owner + "@example.test");
+  jdbc.update("INSERT INTO provider_profile(id,owner_user_id,status) VALUES (?,?,'DRAFT')", profile, owner);
+  jdbc.update("INSERT INTO service_category(id,name) VALUES (?, 'Régi')", legacy);
+  jdbc.update("INSERT INTO service_offering(id,provider_profile_id,name,duration_minutes,status,category_id) VALUES (?,?,'Régi',30,'ACTIVE',?)",
+      service, profile, legacy);
+  catalog.update(owner, profile, service, "Régi, átnevezve", null, 30, legacy, ServiceOffering.Status.ACTIVE);
+  UUID otherLegacy = UUID.randomUUID();
+  jdbc.update("INSERT INTO service_category(id,name) VALUES (?, 'Másik régi')", otherLegacy);
+  assertThatThrownBy(() -> catalog.update(owner, profile, service, "Régi", null, 30, otherLegacy, ServiceOffering.Status.ACTIVE))
+      .isInstanceOf(IllegalArgumentException.class);
  }
 
  @Test

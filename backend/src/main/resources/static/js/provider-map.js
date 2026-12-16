@@ -5,8 +5,13 @@
 
     var validCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude)
       && latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
-    if (!validCoordinates || typeof L === 'undefined') {
-      element.textContent = address ? 'A térkép most nem érhető el. ' + address : 'A térkép most nem érhető el.';
+    if (!validCoordinates) {
+      // A szerveroldali sablon ilyenkor külön tájékoztat; itt csak üresen hagyjuk a térképhelyet.
+      element.hidden = true;
+      return;
+    }
+    if (typeof L === 'undefined') {
+      element.textContent = 'A térképet most nem sikerült betölteni. A rendelő címe fent olvasható.';
       return;
     }
 

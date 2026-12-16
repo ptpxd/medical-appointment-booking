@@ -25,9 +25,13 @@
       <a class="button" th:href="@{/providers/{id}(id=${entry.provider.id})}">Részletek és időpontok</a>
     </article>
   </section>
-  <section class="empty-state" th:if="${errorMessage == null and (providers == null or #lists.isEmpty(providers))}" aria-live="polite">
+  <section class="empty-state" th:if="${errorMessage == null and query != null and !query.isBlank() and (providers == null or #lists.isEmpty(providers))}" aria-live="polite">
     <h2>Most nincs találat</h2>
     <p>Próbáljon másik nevet vagy szolgáltatást keresni, vagy nézzen vissza később.</p>
+  </section>
+  <section class="empty-state" th:if="${errorMessage == null and (query == null or query.isBlank()) and (providers == null or #lists.isEmpty(providers))}">
+    <h2>Még nincs közzétett szakember</h2>
+    <p>Amint a szakemberek közzéteszik a rendelőjüket, itt megjelennek.</p>
   </section>
 </main>
 <footer th:replace="~{layout :: footer}"></footer>

@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface ServiceCategoryJpaRepository extends JpaRepository<ServiceCategory, UUID> {
  List<ServiceCategory> findAllByOrderByNameAscIdAsc();
+
+ List<ServiceCategory> findByPredefinedTrueOrderByNameAsc();
 }

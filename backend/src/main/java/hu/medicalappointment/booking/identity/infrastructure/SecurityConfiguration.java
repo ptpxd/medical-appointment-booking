@@ -39,7 +39,7 @@ public class SecurityConfiguration {
        .requestMatchers("/actuator/**").hasRole("OPERATOR")
        .requestMatchers("/operator/**").hasRole("OPERATOR")
        .requestMatchers("/provider-approval/**", "/provider-approval").hasRole("PATIENT")
-       .requestMatchers("/api/providers/**", "/api/recommendations", "/", "/providers/**", "/recommendations", "/recommendations/**", "/css/**", "/js/**").permitAll()
+       .requestMatchers("/api/providers/**", "/api/recommendations", "/", "/providers/**", "/recommendations", "/recommendations/**", "/css/**", "/js/**", "/webjars/**").permitAll()
        .requestMatchers("/api/provider/**", "/provider/**").hasRole("PROVIDER")
        .requestMatchers("/api/bookings/**", "/bookings/**").hasRole("PATIENT")
        .anyRequest().permitAll())

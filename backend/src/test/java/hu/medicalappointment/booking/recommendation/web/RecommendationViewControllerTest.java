@@ -3,6 +3,7 @@ package hu.medicalappointment.booking.recommendation.web;
 import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlotJpaRepository;
 import hu.medicalappointment.booking.catalog.application.PublicServiceCatalog;
 import hu.medicalappointment.booking.catalog.domain.ServiceOffering;
+import hu.medicalappointment.booking.catalog.domain.ServiceCategory;
 import hu.medicalappointment.booking.catalog.infrastructure.ServiceCategoryJpaRepository;
 import hu.medicalappointment.booking.identity.infrastructure.SecurityConfiguration;
 import hu.medicalappointment.booking.provider.domain.ProviderProfile;
@@ -60,8 +61,10 @@ class RecommendationViewControllerTest {
  void doesNotShowRecommendationForUnpublishedProvider() throws Exception {
   UUID providerId = UUID.randomUUID();
   UUID serviceId = UUID.randomUUID();
+  UUID categoryId = UUID.randomUUID();
   UUID slotId = UUID.randomUUID();
   ServiceOffering service = new ServiceOffering(serviceId, providerId, "Kontroll", 30);
+  service.setCategoryId(categoryId);
   ProviderProfile draft = new ProviderProfile(providerId, UUID.randomUUID());
   draft.update("Privát rendelő", "Leírás", null, "Budapest", 47.49, 19.04, "Europe/Budapest");
   var candidate = new AppointmentRanker.Candidate(providerId, 47.49, 19.04, slotId,
@@ -71,10 +74,26 @@ class RecommendationViewControllerTest {
       .thenReturn(List.of(candidate));
   when(profiles.findById(providerId)).thenReturn(Optional.of(draft));
 
-  mvc.perform(get("/recommendations").param("serviceId", serviceId.toString()))
+  mvc.perform(get("/recommendations").param("categoryId", categoryId.toString()).param("search", "1"))
       .andExpect(status().isOk())
       .andExpect(content().string(not(containsString("Privát rendelő"))))
       .andExpect(content().string(containsString("Most nincs megfelelő ajánlat")));
+ }
+
+ @Test
+ void linkFromProviderPagePreselectsCategoryWithoutShowingEmptyResult() throws Exception {
+  UUID serviceId = UUID.randomUUID();
+  UUID categoryId = UUID.randomUUID();
+  ServiceOffering service = new ServiceOffering(serviceId, UUID.randomUUID(), "Kontroll", 30);
+  service.setCategoryId(categoryId);
+  when(catalog.findForPublishedProviders()).thenReturn(List.of(service));
+  when(categories.findAllByOrderByNameAscIdAsc()).thenReturn(List.of(new ServiceCategory(categoryId, "Fogászat")));
+
+  mvc.perform(get("/recommendations").param("serviceId", serviceId.toString()))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("selected=\"selected\">Fogászat")))
+      .andExpect(content().string(not(containsString("Most nincs megfelelő ajánlat"))));
+  verifyNoInteractions(recommendations);
  }
 
  @Test
@@ -89,31 +108,42 @@ class RecommendationViewControllerTest {
  }
 
  @Test
- void passesAndRetainsSearchPreferences() throws Exception {
+ void calendarDaysCoverWholeDaysInHungarianTime() throws Exception {
   UUID providerId = UUID.randomUUID();
   UUID serviceId = UUID.randomUUID();
-  when(catalog.findForPublishedProviders()).thenReturn(List.of(new ServiceOffering(serviceId, providerId, "Kontroll", 30)));
-  OffsetDateTime from = OffsetDateTime.parse("2027-01-15T10:00:00+01:00");
-  OffsetDateTime to = OffsetDateTime.parse("2027-01-16T10:00:00+01:00");
+  UUID categoryId = UUID.randomUUID();
+  ServiceOffering service = new ServiceOffering(serviceId, providerId, "Kontroll", 30);
+  service.setCategoryId(categoryId);
+  when(catalog.findForPublishedProviders()).thenReturn(List.of(service));
+  // Téli idő (UTC+1) kezdőnap, nyári idő (UTC+2) zárónap: a zárónap teljes egészében benne van.
+  OffsetDateTime from = OffsetDateTime.parse("2027-01-15T00:00:00+01:00");
+  OffsetDateTime to = OffsetDateTime.parse("2027-04-11T00:00:00+02:00");
   when(recommendations.recommend(serviceId, 47.1, 19.2, 25, from, to)).thenReturn(List.of());
 
-  mvc.perform(get("/recommendations").param("serviceId", serviceId.toString())
+  mvc.perform(get("/recommendations").param("categoryId", categoryId.toString()).param("search", "1")
       .param("latitude", "47.1").param("longitude", "19.2").param("radiusKm", "25")
-      .param("from", from.toString()).param("to", to.toString()))
+      .param("from", "2027-01-15").param("to", "2027-04-10"))
       .andExpect(status().isOk())
-      .andExpect(content().string(containsString("value=\"47.1\"")))
-      .andExpect(content().string(containsString("2027-01-15T10:00+01:00")));
+      .andExpect(content().string(containsString("value=\"2027-01-15\"")))
+      .andExpect(content().string(containsString("Most nincs megfelelő ajánlat")));
   verify(recommendations).recommend(serviceId, 47.1, 19.2, 25, from, to);
  }
 
  @Test
- void invalidTimeFormatShowsFeedbackWithoutSearching() throws Exception {
-  UUID serviceId = UUID.randomUUID();
-  when(catalog.findForPublishedProviders()).thenReturn(List.of(new ServiceOffering(serviceId, UUID.randomUUID(), "Kontroll", 30)));
-  mvc.perform(get("/recommendations").param("serviceId", serviceId.toString()).param("from", "not-a-date"))
+ void invalidDatesShowFeedbackWithoutSearching() throws Exception {
+  UUID categoryId = UUID.randomUUID();
+  ServiceOffering service = new ServiceOffering(UUID.randomUUID(), UUID.randomUUID(), "Kontroll", 30);
+  service.setCategoryId(categoryId);
+  when(catalog.findForPublishedProviders()).thenReturn(List.of(service));
+  mvc.perform(get("/recommendations").param("categoryId", categoryId.toString()).param("search", "1")
+          .param("from", "not-a-date"))
       .andExpect(status().isOk())
-      .andExpect(content().string(containsString("Ellenőrizze a megadott időszakot")))
-      .andExpect(content().string(containsString("not-a-date")));
+      .andExpect(content().string(containsString("Ellenőrizze az időszakot")));
+  mvc.perform(get("/recommendations").param("categoryId", categoryId.toString()).param("search", "1")
+          .param("from", "2027-02-10").param("to", "2027-02-01"))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("Ellenőrizze az időszakot")))
+      .andExpect(content().string(not(containsString("Most nincs megfelelő ajánlat"))));
   verifyNoInteractions(recommendations);
  }
 }

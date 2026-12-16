@@ -111,7 +111,7 @@ class RecommendAppointmentsIntegrationTest {
    jdbc.update("INSERT INTO availability_slot(id,provider_profile_id,service_id,starts_at,ends_at,status) VALUES (?,?,?,?,?,'OPEN')",
        UUID.randomUUID(), pair[0], pair[1], start, start.plusMinutes(30));
   }
-  String page = mvc.perform(get("/recommendations").param("categoryId", category.toString())
+  String page = mvc.perform(get("/recommendations").param("categoryId", category.toString()).param("search", "1")
       .param("latitude", "47.5").param("longitude", "19").param("radiusKm", "50"))
       .andExpect(status().isOk()).andExpect(content().string(containsString("Közeli rendelő")))
       .andExpect(content().string(containsString("Távoli rendelő")))

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rendelő helyszíne</title>
   <link rel="stylesheet" th:href="@{/css/application.css}">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css">
+  <link rel="stylesheet" th:href="@{/webjars/leaflet/1.9.4/dist/leaflet.css}">
 </head>
 <body>
 <header th:replace="~{layout :: header}"></header>
@@ -17,11 +17,11 @@
   <div id="provider-map" role="img" aria-label="Szolgáltató térképe"
        th:attr="data-latitude=${provider.latitude},data-longitude=${provider.longitude},data-address=${provider.address}"></div>
   <p id="provider-map-error" role="status" hidden></p>
-  <p class="muted" th:if="${!hasCoordinates}">A helyszín térképen nem jeleníthető meg; a cím fent olvasható.</p>
+  <p class="muted" th:if="${!hasCoordinates}">Ennél a rendelőnél még nincs megadva a település, ezért a helyszín térképen nem jeleníthető meg; a cím fent olvasható.</p>
   <p><a th:href="@{/providers/{id}(id=${provider.id})}">Vissza a szolgáltató adataihoz</a></p>
 </main>
 <footer th:replace="~{layout :: footer}"></footer>
-<script defer src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script defer th:src="@{/webjars/leaflet/1.9.4/dist/leaflet.js}"></script>
 <script defer th:src="@{/js/provider-map.js}"></script>
 </body>
 </html>
