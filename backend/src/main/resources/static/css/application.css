@@ -102,3 +102,11 @@ textarea { min-height: 7rem; resize: vertical; }
   .section-heading { align-items: flex-start; flex-direction: column; }
 }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+fieldset.slot-list { border: 0; padding: 0; }
+fieldset.slot-list legend { font-weight: 600; margin-bottom: .5rem; }
+label.slot-option { justify-content: flex-start; cursor: pointer; }
+label.slot-option:has(input:checked) { border-color: currentColor; }
+label.checkbox { display: flex; gap: .6rem; align-items: flex-start; font-weight: normal; }
+label.checkbox input { width: auto; margin-top: .25rem; }
+.booking-summary dt { font-weight: 600; }
+.booking-summary dd { margin: 0 0 .6rem; }

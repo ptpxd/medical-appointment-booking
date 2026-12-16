@@ -218,8 +218,8 @@ Ezután: T051 ajánlási végpont és T053 ajánlási oldal.
 
 ## Phase 8: Convergence
 
-- [ ] T071 CRITICAL In CreateBookingService and BookingController compare the idempotency payload hash, return the original 200 replay only for matching payload, and return 409 with conflict for a reused key with another slot per Data Model idempotencyKey/payloadHash and FR-002/FR-012 (partial)
-- [ ] T072 CRITICAL In PatientBookingController and booking cancellation transaction atomically set CONFIRMED to CANCELLED, reopen the future AvailabilitySlot when unused, and persist a patient cancellation outbox event per FR-005, US1/AC3 and plan storage decision (partial)
-- [ ] T073 Add required from/to window handling and from < to validation to PublicAvailabilityController and match the availability OpenAPI contract per FR-001, US1/AC1 (partial)
+- [X] T071 CRITICAL In CreateBookingService and BookingController compare the idempotency payload hash, return the original 200 replay only for matching payload, and return 409 with conflict for a reused key with another slot per Data Model idempotencyKey/payloadHash and FR-002/FR-012 (partial)
+- [X] T072 CRITICAL In PatientBookingController and booking cancellation transaction atomically set CONFIRMED to CANCELLED, reopen the future AvailabilitySlot when unused, and persist a patient cancellation outbox event per FR-005, US1/AC3 and plan storage decision (partial)
+- [X] T073 Add required from/to window handling and from < to validation to PublicAvailabilityController and match the availability OpenAPI contract per FR-001, US1/AC1 (partial)
 - [ ] T074 Wire RecommendationEventHandler to RabbitMQ and implement idempotent provider/booking projection updates and rebuild behavior per FR-009 and US3/AC1 (partial)
 - [ ] T075 Replace type/class existence tests with real HTTP role, booking idempotency, cancellation, recommendation, outbox and PostgreSQL 100-request race assertions per Constitution V and T064 (partial)

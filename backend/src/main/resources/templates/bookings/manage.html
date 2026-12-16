@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Foglalás kezelése')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Foglalás</p>
+  <h1>Foglalás kezelése</h1>
+  <section class="card">
+    <dl th:replace="~{bookings/summary :: summary(${entry})}"></dl>
+    <form th:if="${cancellable}" th:action="@{/bookings/manage/cancel}" method="post" class="form-actions">
+      <input type="hidden" name="id" th:value="${entry.booking.id}">
+      <input type="hidden" name="token" th:value="${token}">
+      <label class="checkbox"><input type="checkbox" name="confirmCancel" value="true" required> Biztosan lemondom ezt az időpontot.</label>
+      <button type="submit">Foglalás lemondása</button>
+    </form>
+  </section>
+  <p class="meta">Ezt az oldalt a levélben kapott hivatkozással bármikor újra megnyithatja.</p>
+  <p><a th:href="@{/providers}">Új időpont keresése</a></p>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

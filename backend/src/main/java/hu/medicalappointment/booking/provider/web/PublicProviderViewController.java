@@ -37,12 +37,15 @@ public class PublicProviderViewController {
  private final ProviderProfileJpaRepository profiles;
  private final PublicServiceCatalog catalog;
  private final AvailabilitySlotJpaRepository availability;
+ private final boolean guestBookingEnabled;
 
  public PublicProviderViewController(ProviderProfileJpaRepository profiles, PublicServiceCatalog catalog,
-     AvailabilitySlotJpaRepository availability) {
+     AvailabilitySlotJpaRepository availability,
+     @org.springframework.beans.factory.annotation.Value("${booking.guest-bookings.enabled:false}") boolean guestBookingEnabled) {
   this.profiles = profiles;
   this.catalog = catalog;
   this.availability = availability;
+  this.guestBookingEnabled = guestBookingEnabled;
  }
 
  @GetMapping("/")
@@ -81,6 +84,8 @@ public class PublicProviderViewController {
   model.addAttribute("services", services);
   model.addAttribute("selectedServiceId", selectedServiceId);
   model.addAttribute("availabilitySlots", openSlots);
+  model.addAttribute("guestBookingEnabled", guestBookingEnabled);
+  model.addAttribute("bookingKey", UUID.randomUUID());
   return "providers/detail";
  }
 

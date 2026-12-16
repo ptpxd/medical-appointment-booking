@@ -36,6 +36,13 @@ booking:
     username: ${BOOKING_MAIL_USERNAME:}
     password: ${BOOKING_MAIL_PASSWORD:}
     require-tls: ${BOOKING_MAIL_REQUIRE_TLS:true}
+  guest-bookings:
+    enabled: ${BOOKING_GUEST_BOOKINGS_ENABLED:false}
+    hold-minutes: ${BOOKING_GUEST_HOLD_MINUTES:30}
+  email-links:
+    hmac-key: ${BOOKING_EMAIL_LINK_HMAC_KEY:}
+    public-base-url: ${BOOKING_PUBLIC_BASE_URL:}
+    allow-http: false
   password-reset:
     enabled: ${BOOKING_PASSWORD_RESET_ENABLED:false}
     hmac-key: ${BOOKING_PASSWORD_RESET_HMAC_KEY:}

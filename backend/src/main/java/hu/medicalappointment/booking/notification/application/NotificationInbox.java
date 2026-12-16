@@ -14,6 +14,7 @@ public class NotificationInbox {
   this.jdbc = jdbc;
  }
 
+ /** Eseményenként deduplikált értesítési sorok: a páciensnek (fiók vagy vendég e-mail) és a szolgáltatónak. */
  @Transactional
  public void record(UUID eventId, UUID bookingId, String eventType) {
   if (!eventType.equals("BookingConfirmed") && !eventType.equals("BookingCancelled")) {
@@ -25,18 +26,29 @@ public class NotificationInbox {
       """, UUID.randomUUID(), eventId);
   if (inserted == 0) return;
   var recipients = jdbc.query("""
-      SELECT b.patient_user_id, p.owner_user_id
+      SELECT b.patient_user_id, b.guest_email, p.owner_user_id
       FROM booking b JOIN provider_profile p ON p.id = b.provider_profile_id WHERE b.id = ?
-      """, (row, index) -> new Recipients(row.getObject(1, UUID.class), row.getObject(2, UUID.class)), bookingId);
+      """, (row, index) -> new Recipients(row.getObject(1, UUID.class), row.getString(2), row.getObject(3, UUID.class)),
+      bookingId);
   if (recipients.size() != 1) throw new IllegalArgumentException("Booking for event not found");
   var recipient = recipients.getFirst();
-  for (UUID userId : new UUID[]{recipient.patient(), recipient.provider()}) {
+  if (recipient.patient() != null) insertForUser(eventId, bookingId, recipient.patient(), eventType);
+  // A vendég a megerősítéskor már kap visszaigazoló levelet (kezelő hivatkozással), ezért csak a lemondásról értesítjük.
+  if (recipient.guestEmail() != null && eventType.equals("BookingCancelled")) {
    jdbc.update("""
-       INSERT INTO notification(id, event_id, booking_id, recipient_user_id, event_type, status)
-       VALUES (?, ?, ?, ?, ?, 'PENDING') ON CONFLICT (event_id, recipient_user_id) DO NOTHING
-       """, UUID.randomUUID(), eventId, bookingId, userId, eventType);
+       INSERT INTO notification(id, event_id, booking_id, recipient_email, event_type, status)
+       VALUES (?, ?, ?, ?, ?, 'PENDING') ON CONFLICT (event_id, recipient_email) WHERE recipient_email IS NOT NULL DO NOTHING
+       """, UUID.randomUUID(), eventId, bookingId, recipient.guestEmail(), eventType);
   }
+  insertForUser(eventId, bookingId, recipient.provider(), eventType);
  }
 
- private record Recipients(UUID patient, UUID provider) {}
+ private void insertForUser(UUID eventId, UUID bookingId, UUID userId, String eventType) {
+  jdbc.update("""
+      INSERT INTO notification(id, event_id, booking_id, recipient_user_id, event_type, status)
+      VALUES (?, ?, ?, ?, ?, 'PENDING') ON CONFLICT (event_id, recipient_user_id) DO NOTHING
+      """, UUID.randomUUID(), eventId, bookingId, userId, eventType);
+ }
+
+ private record Recipients(UUID patient, String guestEmail, UUID provider) {}
 }

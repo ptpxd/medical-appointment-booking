@@ -30,7 +30,7 @@ class DevelopmentSecurityConfigurationTest {
 
  @RestController
  static class TestEndpoints {
-  @GetMapping("/bookings/mine") String patient() { return "patient"; }
+  @GetMapping("/provider-approval") String patient() { return "patient"; }
   @GetMapping("/provider/profile") String provider() { return "provider"; }
   @GetMapping("/providers") String publicPage() { return "public"; }
  }
@@ -41,11 +41,11 @@ class DevelopmentSecurityConfigurationTest {
       .user("patient@example.test").password("local-dev-only"))
       .andExpect(authenticated().withRoles("PATIENT"))
       .andReturn().getRequest().getSession(false);
-  mvc.perform(get("/bookings/mine").session(session)).andExpect(status().isOk());
+  mvc.perform(get("/provider-approval").session(session)).andExpect(status().isOk());
   mvc.perform(get("/provider/profile").session(session)).andExpect(status().isForbidden());
   mvc.perform(post("/logout").session(session).with(csrf())).andExpect(unauthenticated());
   assertThat(session.isInvalid()).isTrue();
-  mvc.perform(get("/bookings/mine")).andExpect(status().is3xxRedirection());
+  mvc.perform(get("/provider-approval")).andExpect(status().is3xxRedirection());
  }
 
  @Test
@@ -55,7 +55,7 @@ class DevelopmentSecurityConfigurationTest {
       .andExpect(authenticated().withRoles("PROVIDER"))
       .andReturn().getRequest().getSession(false);
   mvc.perform(get("/provider/profile").session(session)).andExpect(status().isOk());
-  mvc.perform(get("/bookings/mine").session(session)).andExpect(status().isForbidden());
+  mvc.perform(get("/provider-approval").session(session)).andExpect(status().isForbidden());
  }
 
  @Test

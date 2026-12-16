@@ -1,5 +1,7 @@
 package hu.medicalappointment.booking.notification.infrastructure;
 
+import hu.medicalappointment.booking.booking.infrastructure.BookingEmailRenderer;
+import hu.medicalappointment.booking.booking.infrastructure.BookingJpaRepository;
 import jakarta.mail.MessagingException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,12 +22,17 @@ public class NotificationDispatcher {
  private final JdbcTemplate jdbc;
  private final SmtpMailSender sender;
  private final Counter failures;
+ private final BookingJpaRepository bookings;
+ private final BookingEmailRenderer bookingText;
 
  public NotificationDispatcher(JdbcTemplate jdbc, SmtpMailSender sender,
-     @Qualifier("notificationFailureMeter") Counter failures) {
+     @Qualifier("notificationFailureMeter") Counter failures, BookingJpaRepository bookings,
+     BookingEmailRenderer bookingText) {
   this.jdbc = jdbc;
   this.sender = sender;
   this.failures = failures;
+  this.bookings = bookings;
+  this.bookingText = bookingText;
  }
 
  @Scheduled(fixedDelayString = "${booking.notifications.delay-ms:5000}",
@@ -33,17 +40,16 @@ public class NotificationDispatcher {
  @Transactional
  public void dispatch() {
   var pending = jdbc.query("""
-      SELECT n.id, n.event_type, u.email FROM notification n
-      JOIN app_user u ON u.id = n.recipient_user_id
+      SELECT n.id, n.event_type, COALESCE(u.email, n.recipient_email), n.booking_id, n.recipient_email IS NOT NULL
+      FROM notification n LEFT JOIN app_user u ON u.id = n.recipient_user_id
       WHERE n.status = 'PENDING' AND n.next_attempt_at <= now()
       ORDER BY n.next_attempt_at, n.id FOR UPDATE OF n SKIP LOCKED LIMIT 20
-      """, (row, index) -> new Pending(row.getObject(1, UUID.class), row.getString(2), row.getString(3)));
+      """, (row, index) -> new Pending(row.getObject(1, UUID.class), row.getString(2), row.getString(3),
+      row.getObject(4, UUID.class), row.getBoolean(5)));
   for (var item : pending) {
    try {
     boolean confirmed = item.type().equals("BookingConfirmed");
-    sender.send(item.id(), item.email(), confirmed ? "Időpontfoglalás" : "Időpont lemondása",
-        confirmed ? "Foglalás történt. A részleteket a belépés után tekintheti meg."
-            : "Egy foglalás lemondásra került. A részleteket a belépés után tekintheti meg.");
+    sender.send(item.id(), item.email(), confirmed ? "Időpontfoglalás" : "Időpont lemondása", body(item, confirmed));
     jdbc.update("UPDATE notification SET status='SENT', accepted_at=now(), last_error=NULL WHERE id=?", item.id());
    } catch (MessagingException | IllegalStateException exception) {
     failures.increment();
@@ -57,5 +63,15 @@ public class NotificationDispatcher {
   }
  }
 
- private record Pending(UUID id, String type, String email) {}
+ /** Magyar szöveg a foglalás részleteivel; a vendég páciens a kezelő hivatkozást is megkapja. */
+ private String body(Pending item, boolean confirmed) {
+  var booking = bookings.findById(item.bookingId()).orElse(null);
+  String intro = confirmed ? "Foglalás történt:" : "Egy foglalás lemondásra került:";
+  if (booking == null) return intro + " a részleteket a felületen tekintheti meg.";
+  String text = intro + "\n" + bookingText.describe(booking) + "\n";
+  if (item.guest()) return text + "\nA foglalás kezelése: " + bookingText.manageLink(booking) + "\n";
+  return text + "\nA részleteket belépés után a Foglalások oldalon tekintheti meg.\n";
+ }
+
+ private record Pending(UUID id, String type, String email, UUID bookingId, boolean guest) {}
 }

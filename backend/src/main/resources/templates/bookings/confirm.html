@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Foglalás megerősítése')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Foglalás</p>
+  <h1>Foglalás megerősítése</h1>
+  <section class="card">
+    <dl th:replace="~{bookings/summary :: summary(${entry})}"></dl>
+    <form th:if="${pending}" th:action="@{/bookings/confirm}" method="post" class="form-actions">
+      <input type="hidden" name="id" th:value="${entry.booking.id}">
+      <input type="hidden" name="token" th:value="${token}">
+      <button type="submit">Foglalás megerősítése</button>
+    </form>
+    <p th:if="${!pending}" class="notice">Ez a foglalás már nem erősíthető meg. Válasszon új időpontot.</p>
+  </section>
+  <p><a th:href="@{/providers/{id}(id=${entry.provider.id})}">Vissza a szakember oldalára</a></p>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

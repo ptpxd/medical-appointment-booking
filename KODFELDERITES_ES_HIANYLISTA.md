@@ -23,13 +23,13 @@ Egyetlen Spring Boot 3.4.5 alkalmazás (Java 21) Thymeleaf-felülettel és REST 
 
 ### Termék / felhasználói élmény (az `otletek.txt` alapján – ezek most készülnek, lásd 7. szakasz)
 
-- A kereső „Most nincs találat” üzenetet ír, akkor is, ha nem volt keresés (`R/templates/providers/search.html:28-30`); az ajánlóoldal a részletoldali linkről érkezve azonnal „nincs ajánlat”-ot mutat (`R/templates/recommendations/index.html:40-43`).
+- ~~(kész, 1. fázis)~~ A kereső „Most nincs találat” üzenetet ír, akkor is, ha nem volt keresés (`R/templates/providers/search.html:28-30`); az ajánlóoldal a részletoldali linkről érkezve azonnal „nincs ajánlat”-ot mutat (`R/templates/recommendations/index.html:40-43`).
 - Az ajánlásnál kézzel kell szélességet, hosszúságot, sugarat és UTC-eltolásos szöveges időpontot beírni (`R/templates/recommendations/index.html:18-27`).
 - A profilban kézzel kell koordinátát és IANA-időzónát megadni (`R/templates/provider/profile-edit.html:26-34`); nincs település-adat és geokódolás.
 - A kategóriákat a szolgáltató hozza létre mellékhatásként (`M/catalog/application/ManageServiceCatalog.java:45-47`), nincs alaplista.
 - Térkép: a Leaflet verzió és SRI nélkül töltődik a unpkg-ről (`R/templates/providers/map.html:8,24`); koordináta nélkül és CDN-hiba esetén is ugyanaz a „A térkép most nem érhető el. <cím>” üzenet (`R/static/js/provider-map.js:8-9`); a részletoldal koordináta nélkül is térképlinket mutat.
-- Nincs vendégfoglalás (minden foglalás páciensfiókot igényel), nincsenek vélemények, nincsenek rendelőfotók.
-- A foglalás státusza nyers angol enumként jelenik meg (`R/templates/bookings/mine.html:15`, `confirmation.html:14`, `provider/bookings.html:14`); több szolgáltatási hibaüzenet angol.
+- ~~Nincs vendégfoglalás~~ – kész (spec 006). Nincsenek vélemények, nincsenek rendelőfotók.
+- ~~(részben kész: a szolgáltatói lista és a vendégoldalak magyarul)~~ A foglalás státusza nyers angol enumként jelenik meg (`R/templates/bookings/mine.html:15`, `confirmation.html:14`, `provider/bookings.html:14`); több szolgáltatási hibaüzenet angol.
 - HTML-ütközésnél a felület nem mutatja közvetlenül az alternatív időpontokat (`M/booking/web/PatientBookingViewController.java:68-70`).
 - Nincs lemondási határidő-szabály; nincs megerősítő lépés lemondás előtt.
 
@@ -87,8 +87,8 @@ Egyetlen Spring Boot 3.4.5 alkalmazás (Java 21) Thymeleaf-felülettel és REST 
 
 | Fázis | Tartalom | Mód |
 |---|---|---|
-| 1 | Üres állapotok, dátumválasztó, térképjavítás (Leaflet 1.9.4 webjarból), alapkategóriák | közvetlen |
-| 2 | Magyar településlista; profil: település + utca, koordináta és időzóna nélkül; ajánlás: településválasztó | közvetlen |
-| 3 | Vendégfoglalás e-mail-megerősítéssel, a páciens-belépés megszűnik | speckit (spec 006) |
+| 1 | Üres állapotok, dátumválasztó, térképjavítás (Leaflet 1.9.4 webjarból), alapkategóriák | közvetlen – **kész** |
+| 2 | Magyar településlista; profil: település + utca, koordináta és időzóna nélkül; ajánlás: településválasztó | közvetlen – **kész** |
+| 3 | Vendégfoglalás e-mail-megerősítéssel, a páciens-belépés megszűnik | speckit (spec 006) – **kész** |
 | 4 | Vélemények becenévvel, e-mail-megerősítéssel, moderálással | speckit (spec 007) |
 | 5 | Rendelőfotók | speckit (spec 008) |

@@ -29,7 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
-@WebMvcTest(controllers = {PublicProviderViewController.class, PublicProviderController.class, ProviderMapViewController.class})
+@WebMvcTest(controllers = {PublicProviderViewController.class, PublicProviderController.class, ProviderMapViewController.class},
+    properties = "booking.guest-bookings.enabled=true")
 @Import(SecurityConfiguration.class)
 class PublicProviderViewControllerTest {
  @Autowired private MockMvc mvc;

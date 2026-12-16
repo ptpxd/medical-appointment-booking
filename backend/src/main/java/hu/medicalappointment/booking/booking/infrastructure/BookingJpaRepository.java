@@ -15,6 +15,19 @@ public interface BookingJpaRepository extends JpaRepository<Booking, UUID> {
  Optional<Booking> findByPatientUserIdAndIdempotencyKey(UUID patientId, UUID key);
  List<Booking> findByPatientUserId(UUID patientId);
 
+ Optional<Booking> findByGuestEmailAndIdempotencyKey(String guestEmail, UUID key);
+
+ long countByGuestEmailAndStatus(String guestEmail, Booking.Status status);
+
+ List<Booking> findByGuestEmailAndStatusInAndStartsAtAfterOrderByStartsAt(String guestEmail,
+     java.util.Collection<Booking.Status> statuses, java.time.OffsetDateTime after);
+
+ /** Lejárt függő foglalások azonosítói; a zárolás foglalásonként, slot → foglalás sorrendben történik. */
+ @Query(value = """
+     SELECT id FROM booking WHERE status = 'PENDING_CONFIRMATION' AND confirmation_expires_at <= now()
+     ORDER BY confirmation_expires_at LIMIT 50""", nativeQuery = true)
+ List<UUID> findExpiredPendingIds();
+
  @Query("select booking.availabilitySlotId from Booking booking where booking.id = :id")
  Optional<UUID> findSlotId(@Param("id") UUID id);
 

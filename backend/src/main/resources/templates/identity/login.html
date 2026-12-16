@@ -5,6 +5,7 @@
 <header th:replace="~{layout :: header}"></header>
 <main>
   <h1>Belépés</h1>
+  <p class="muted">Belépés szakembereknek és kezelőknek. Időpontfoglaláshoz nincs szükség fiókra.</p>
   <p class="notice notice-error" th:if="${param.error}">Sikertelen bejelentkezés.</p>
   <p class="notice" th:if="${param.logout}">Kijelentkezett.</p>
   <form class="form-stack" th:action="@{/login}" method="post">
@@ -14,7 +15,7 @@
     <input id="password" name="password" type="password" autocomplete="current-password" required>
     <button type="submit">Belépés</button>
   </form>
-  <p th:if="${registrationEnabled}"><a th:href="@{/register}">Páciens regisztráció</a></p>
+  <p th:if="${registrationEnabled}"><a th:href="@{/register}">Szolgáltatói regisztráció</a></p>
   <p th:if="${resetEnabled}"><a th:href="@{/password/reset}">Elfelejtett jelszó</a></p>
 </main>
 <footer th:replace="~{layout :: footer}"></footer>

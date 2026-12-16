@@ -33,14 +33,33 @@
         </li>
       </ul>
       <h3>Szabad időpontok</h3>
-      <div class="slot-list" th:if="${availabilitySlots != null and !#lists.isEmpty(availabilitySlots)}">
-        <form class="slot-option" th:each="slot : ${availabilitySlots}" th:action="@{/bookings}" method="post">
-          <input type="hidden" name="availabilitySlotId" th:value="${slot.id}">
-          <input type="hidden" name="idempotencyKey" th:value="${slot.idempotencyKey}">
-          <p th:text="${#temporals.format(slot.startsAt, 'yyyy. MM. dd. HH:mm')}">Időpont</p>
-          <p class="meta" th:if="${provider.timeZone != 'Europe/Budapest'}" th:text="${provider.timeZone}">Időzóna</p>
-          <button type="submit">Időpont lefoglalása</button>
-        </form>
+      <form class="form-stack booking-form" th:if="${availabilitySlots != null and !#lists.isEmpty(availabilitySlots) and guestBookingEnabled}"
+            th:action="@{/bookings}" method="post">
+        <input type="hidden" name="idempotencyKey" th:value="${bookingKey}">
+        <fieldset class="slot-list">
+          <legend>Válasszon időpontot</legend>
+          <label class="slot-option" th:each="slot, iter : ${availabilitySlots}">
+            <input type="radio" name="availabilitySlotId" th:value="${slot.id}" required th:checked="${iter.first}">
+            <span th:text="${#temporals.format(slot.startsAt, 'yyyy. MM. dd. HH:mm')
+                + (provider.timeZone == 'Europe/Budapest' ? '' : ' (' + provider.timeZone + ')')}">Időpont</span>
+          </label>
+        </fieldset>
+        <label for="guest-name">Név
+          <input id="guest-name" name="guestName" maxlength="120" required autocomplete="name" th:value="${guestName}">
+        </label>
+        <label for="guest-email">E-mail cím
+          <input id="guest-email" name="guestEmail" type="email" maxlength="254" required autocomplete="email" th:value="${guestEmail}">
+        </label>
+        <label class="checkbox">
+          <input type="checkbox" name="privacyAccepted" value="true" required>
+          Hozzájárulok, hogy nevemet és e-mail címemet a foglalás kezeléséhez a szakember és az oldal üzemeltetője kezelje.
+        </label>
+        <p class="meta">A foglalást a kapott levélben 30 percen belül meg kell erősítenie; addig az időpontot félretesszük Önnek. Fiók nem szükséges.</p>
+        <div class="form-actions"><button type="submit">Időpont lefoglalása</button></div>
+      </form>
+      <div class="slot-list" th:if="${availabilitySlots != null and !#lists.isEmpty(availabilitySlots) and !guestBookingEnabled}">
+        <p class="notice">Az online foglalás jelenleg nem érhető el. A szabad időpontok tájékoztató jellegűek; kérjük, vegye fel a kapcsolatot a rendelővel.</p>
+        <p th:each="slot : ${availabilitySlots}" th:text="${#temporals.format(slot.startsAt, 'yyyy. MM. dd. HH:mm')}">Időpont</p>
       </div>
       <p class="empty-state" th:if="${availabilitySlots == null or #lists.isEmpty(availabilitySlots)}">Ehhez a szolgáltatáshoz jelenleg nincs szabad jövőbeli időpont.</p>
       <a th:if="${selectedServiceId != null}" th:href="@{/recommendations(serviceId=${selectedServiceId})}">Ajánlott időpontok</a>

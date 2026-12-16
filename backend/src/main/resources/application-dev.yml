@@ -1,3 +1,20 @@
 ﻿spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/booking
+
+# Csak helyi fejlesztéshez: Mailpit levélfogó (docker compose up -d mailpit, http://localhost:8025)
+# és nyilvános, kizárólag helyi HMAC-kulcs. Éles környezetben soha ne használja.
+booking:
+  notifications:
+    enabled: true
+  guest-bookings:
+    enabled: true
+  email-links:
+    hmac-key: ZGV2LW9ubHktZW1haWwtbGluay1rZXktMzItYnl0ZXMhIQ==
+    public-base-url: http://localhost:8080
+    allow-http: true
+  mail:
+    host: localhost
+    port: 1025
+    from: idopontfoglalo@localhost
+    require-tls: false

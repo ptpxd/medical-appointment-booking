@@ -42,7 +42,8 @@ public class IdentityRateLimiter {
     try {
      int ipLimit = path.equals("/login") ? 60 : 30;
      boolean allowed = increment("ip:" + path, request.getRemoteAddr()) <= ipLimit;
-     String identifier = request.getParameter(path.equals("/login") ? "username" : "email");
+     String identifier = request.getParameter(path.equals("/login") ? "username"
+         : path.equals("/bookings") ? "guestEmail" : "email");
      if (allowed && identifier != null && !identifier.isBlank() && !path.equals("/password/reset/form")) {
       String normalized = identifier.strip().toLowerCase(Locale.ROOT);
       if (normalized.length() > 320) normalized = "invalid-identifier";
@@ -69,7 +70,7 @@ public class IdentityRateLimiter {
 
  private boolean isProtectedPath(String path) {
   return path.equals("/login") || path.equals("/register") || path.equals("/password/reset")
-      || path.equals("/password/reset/form");
+      || path.equals("/password/reset/form") || path.equals("/bookings") || path.equals("/bookings/manage-request");
  }
 
  private int increment(String kind, String value) {

@@ -18,7 +18,7 @@ import static org.springframework.security.test.web.servlet.response.SecurityMoc
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "spring.rabbitmq.dynamic=false")
+@SpringBootTest(properties = {"spring.rabbitmq.dynamic=false", "booking.notifications.enabled=false"})
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
 @Testcontainers(disabledWithoutDocker = true)
@@ -41,7 +41,7 @@ class DevelopmentLoginIntegrationTest {
       .user("patient@example.test").password("local-dev-only"))
       .andExpect(authenticated().withRoles("PATIENT"))
       .andReturn().getRequest().getSession(false);
-  mvc.perform(get("/bookings/mine").session(patient)).andExpect(status().isOk());
+  mvc.perform(get("/provider-approval").session(patient)).andExpect(status().isOk());
 
   MockHttpSession provider = (MockHttpSession) mvc.perform(formLogin()
       .user("provider@example.test").password("local-dev-only"))

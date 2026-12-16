@@ -11,8 +11,9 @@
     <article class="card" th:each="entry : ${bookings}">
       <h2 th:text="${entry.service.name}">Szolgáltatás</h2>
       <p th:text="${#temporals.format(entry.startsAt, 'yyyy. MM. dd. HH:mm') + (entry.profile.timeZone == 'Europe/Budapest' ? '' : ' (' + entry.profile.timeZone + ')')}">Időpont</p>
-      <p class="meta" th:text="${entry.booking.status}">Állapot</p>
-      <form th:if="${entry.booking.status.name() == 'CONFIRMED'}" th:action="@{/provider/bookings/{id}/cancel(id=${entry.booking.id})}" method="post">
+      <p th:if="${entry.booking.guest}" th:text="|${entry.booking.guestName} · ${entry.booking.guestEmail}|">Páciens</p>
+      <p class="meta" th:text="${entry.booking.status.label}">Állapot</p>
+      <form th:if="${entry.booking.status.name() == 'CONFIRMED' or entry.booking.status.name() == 'PENDING_CONFIRMATION'}" th:action="@{/provider/bookings/{id}/cancel(id=${entry.booking.id})}" method="post">
         <input type="hidden" name="reasonCode" value="PROVIDER_UNAVAILABLE">
         <button type="submit">Foglalás lemondása</button>
       </form>

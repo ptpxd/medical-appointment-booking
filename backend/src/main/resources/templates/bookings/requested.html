@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Erősítse meg a foglalást')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Foglalás</p>
+  <h1>Még egy lépés: erősítse meg a foglalást</h1>
+  <section class="card">
+    <p>Az időpontot <strong th:text="|${holdMinutes} percig|">30 percig</strong> félretettük Önnek.</p>
+    <p>Megerősítő levelet küldtünk a megadott e-mail címre. A foglalás csak a levélben lévő hivatkozással történő megerősítés után érvényes.</p>
+    <p class="meta">Ha nem találja a levelet, nézze meg a levélszemét mappát is. Ha a határidőig nem erősíti meg, az időpont felszabadul.</p>
+  </section>
+  <p><a th:href="@{/providers}">Vissza a szakemberekhez</a></p>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

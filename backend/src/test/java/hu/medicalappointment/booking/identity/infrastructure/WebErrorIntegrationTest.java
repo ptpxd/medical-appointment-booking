@@ -93,10 +93,10 @@ class WebErrorIntegrationTest {
  @Test
  void forbiddenHtmlExplainsBothReportedRoutesWithoutGrantingAccess() throws Exception {
   var guest = client();
-  assertThat(get(guest, "/bookings/mine", "text/html").statusCode()).isEqualTo(302);
+  assertThat(get(guest, "/provider-approval", "text/html").statusCode()).isEqualTo(302);
   var providerClient = client();
   login(providerClient, provider);
-  for (String path : new String[]{"/bookings/mine", "/provider-approval"}) {
+  for (String path : new String[]{"/provider-approval"}) {
    var response = get(providerClient, path, "text/html");
    assertThat(response.statusCode()).isEqualTo(403);
    assertThat(response.body()).contains("hozzáférés", "Kezdőlap", "href=\"/provider/profile\"", "href=\"/logout\"")
@@ -104,7 +104,7 @@ class WebErrorIntegrationTest {
   }
   var patientClient = client();
   login(patientClient, patient);
-  assertThat(get(patientClient, "/bookings/mine", "text/html").statusCode()).isEqualTo(200);
+
   assertThat(get(patientClient, "/provider-approval", "text/html").statusCode()).isEqualTo(200);
  }
 
@@ -145,7 +145,7 @@ class WebErrorIntegrationTest {
   var patientClient = client();
   login(patientClient, patient);
   String patientPage = get(patientClient, "/", "text/html").body();
-  assertThat(patientPage).contains("href=\"/logout\"", "href=\"/bookings/mine\"", "href=\"/provider-approval\"")
+  assertThat(patientPage).contains("href=\"/logout\"", "href=\"/bookings/manage-request\"", "href=\"/provider-approval\"")
       .doesNotContain("href=\"/login\"", "href=\"/provider/profile\"", "href=\"/operator/provider-approvals\"");
 
   var providerClient = client();

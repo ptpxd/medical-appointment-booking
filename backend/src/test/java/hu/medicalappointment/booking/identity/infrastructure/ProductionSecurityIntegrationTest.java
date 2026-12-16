@@ -277,7 +277,7 @@ class ProductionSecurityIntegrationTest {
   mvc.perform(post("/password/reset/form").with(csrf()).param("id", tokenId.toString()).param("token", token)
       .param("password", "new-test-password").param("confirmPassword", "new-test-password"))
       .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("A jelszót megváltoztattuk")));
-  mvc.perform(get("/bookings/mine").session(oldSession)).andExpect(unauthenticated());
+  mvc.perform(get("/provider-approval").session(oldSession)).andExpect(unauthenticated());
   mvc.perform(formLogin().user(email).password("old-test-password")).andExpect(unauthenticated());
   mvc.perform(formLogin().user(email).password("new-test-password")).andExpect(authenticated());
   mvc.perform(post("/password/reset/form").with(csrf()).param("id", tokenId.toString()).param("token", token)
@@ -345,7 +345,7 @@ class ProductionSecurityIntegrationTest {
   assertThat(jdbc.queryForObject("SELECT decided_by FROM provider_approval WHERE id=?", UUID.class, requestId)).isEqualTo(operatorId);
   mvc.perform(post("/operator/provider-approvals/{id}", requestId).session(operator).with(csrf())
       .param("decision", "approve")).andExpect(flash().attributeExists("errorMessage"));
-  mvc.perform(get("/bookings/mine").session(patient)).andExpect(unauthenticated());
+  mvc.perform(get("/provider-approval").session(patient)).andExpect(unauthenticated());
   mvc.perform(formLogin().user(patientEmail).password("test-password")).andExpect(authenticated().withRoles("PROVIDER"));
  }
 
@@ -390,7 +390,7 @@ class ProductionSecurityIntegrationTest {
       .andExpect(authenticated()).andReturn().getRequest().getSession(false);
   jdbc.update("UPDATE app_user SET status='DISABLED' WHERE id=?", id);
 
-  mvc.perform(get("/bookings/mine").session(session))
+  mvc.perform(get("/provider-approval").session(session))
       .andExpect(unauthenticated()).andExpect(status().is3xxRedirection());
   assertThat(session.isInvalid()).isTrue();
  }

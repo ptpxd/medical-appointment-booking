@@ -20,7 +20,7 @@ A projekt gyökeréből PowerShellben:
 Korábbi, kötet nélkül futtatott PostgreSQL vagy RabbitMQ esetén az új kötetek nem veszik át automatikusan a régi konténer adatait. Újralétrehozás előtt készítsen és ellenőrizzen mentést; az alábbi indítás fejlesztési környezetre vonatkozik.
 
 ```powershell
-docker compose up -d postgres rabbitmq
+docker compose up -d postgres rabbitmq mailpit
 cd backend
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
 ```
@@ -35,16 +35,16 @@ A **Belépés** menüpontban a felhasználónév az e-mail-cím:
 
 | Szerepkör | Felhasználónév | Jelszó |
 |---|---|---|
-| Páciens | `patient@example.test` | `local-dev-only` |
+| Jóváhagyásra váró fiók (a régi páciensszerepkör) | `patient@example.test` | `local-dev-only` |
 | Szolgáltató | `provider@example.test` | `local-dev-only` |
 
 Ezek nyilvános, kizárólag helyi tesztelésre szánt adatok. **A `dev` profilt ne használja éles vagy nyilvánosan elérhető környezetben**, és ne kapcsolja össze éles adatokkal: a belépés nem valódi felhasználók biztonságos hitelesítésére készült. A `dev` profil nélkül e két fejlesztői belépés nem érhető el. A `dev` indításkor a rendszer csak a hiányzó fejlesztői felhasználókat hozza létre; ha valamelyik e-mailhez más szerepkör vagy inaktív állapot tartozik, az indítás hibával megáll. Más felhasználókat nem ír felül.
 
-Szerepkörváltás előtt nyissa meg a `http://localhost:8080/logout` címet, erősítse meg a kijelentkezést, majd lépjen be a másik fiókkal. A páciens nem érheti el a szolgáltatói kezelőoldalakat, és fordítva.
+Szerepkörváltás előtt nyissa meg a `http://localhost:8080/logout` címet, erősítse meg a kijelentkezést, majd lépjen be a másik fiókkal. Időpontfoglaláshoz nem kell belépni; a `patient@example.test` fiók a szolgáltatói jogosultság kérésének kipróbálására szolgál.
 
 Az `/actuator/health` nyilvános alapállapotot ad. A többi actuator-végpont `OPERATOR` szerepkört igényel. A `booking.conflict`, `outbox.retry`, `notification.failure`, `outbox.backlog`, `notification.backlog`, `password.reset.backlog` és `broker.queue.ready` metrikák az `/actuator/metrics` alatt érhetők el. A brokeres mérő a sorban készen váró, nem az éppen feldolgozás alatt álló üzenetek számát adja; elérhetetlen vagy hiányzó sor esetén nem tekinthető nullának.
 
-A `dev` profilon kívül a belépés az adatbázis aktív fiókjait és BCrypt-jelszólenyomatait használja; a letiltott, megváltozott szerepkörű vagy visszaállított jelszavú fiók meglévő munkamenete is megszűnik. A belépési oldalon páciensfiók regisztrálható; a fejlesztői profilban a regisztráció és a jelszó-visszaállítás nem használható, mert ott csak a két rögzített fejlesztői fiók működik.
+A `dev` profilon kívül a belépés az adatbázis aktív fiókjait és BCrypt-jelszólenyomatait használja; a letiltott, megváltozott szerepkörű vagy visszaállított jelszavú fiók meglévő munkamenete is megszűnik. A belépési oldalon szolgáltatói fiók regisztrálható (jóváhagyásig a „Szolgáltatói jogosultság kérése” menüpont érhető el); a fejlesztői profilban a regisztráció és a jelszó-visszaállítás nem használható, mert ott csak a két rögzített fejlesztői fiók működik.
 
 A jelszó-visszaállítás alapból ki van kapcsolva. A bekapcsolásához az SMTP-beállításokon kívül szükséges a `BOOKING_PASSWORD_RESET_ENABLED=true`, a titokkezelőből származó, legalább 32 véletlen bájtot tartalmazó Base64-kódolt `BOOKING_PASSWORD_RESET_HMAC_KEY`, és a megbízható, HTTPS-es `BOOKING_PUBLIC_BASE_URL`. Minden alkalmazáspéldány ugyanazt a kulcsot használja. A rendszer a tokent 30 percre állítja ki, egyszeri használatát zárolással ellenőrzi, és az adatbázisban csak a lenyomatát tárolja; új kérelem érvényteleníti a korábbit. A `password_reset_delivery` táblában a küldési hibák és újrapróbálások láthatók. Kulcscserekor a még nem kézbesített hivatkozások nem állíthatók elő a régi kulcs nélkül; azokat újra kell kérni. A proxy és az alkalmazásnapló ne rögzítse a visszaállító URL paramétereit.
 
@@ -61,11 +61,11 @@ Aktív páciens a **Szolgáltatói jogosultság** oldalon kérelmet nyújthat be
 | Fül vagy oldal | Cél és működés | Hozzáférés |
 |---|---|---|
 | **Időpontfoglaló / kezdőlap** | Bemutatja a rendszert, és keresést kínál a szakemberek között. | Nyilvános |
-| **Szakemberek** | Közzétett szolgáltatók listája; név, cím vagy szolgáltatás szerint kereshető. A részleteknél megtekinthetők a szolgáltatások, a szabad időpontok és a térképes helyszín. | Nyilvános; a foglaláshoz páciensbelépés kell |
+| **Szakemberek** | Közzétett szolgáltatók listája; név, cím vagy szolgáltatás szerint kereshető. A részleteknél megtekinthetők a szolgáltatások, a szabad időpontok és a térképes helyszín. | Nyilvános; foglalás fiók nélkül, név + e-mail címmel |
 | **Ajánlások** | Egy ellátáskategórián belül a szakemberek szabad időpontjait hasonlítja össze. Település (irányítószámmal vagy névvel), legnagyobb távolság és naptárból választott időszak adható meg; a találatok távolság, majd időpont szerint rendeződnek. | Nyilvános |
-| **Foglalásaim** | A bejelentkezett páciens saját foglalásait és állapotát jeleníti meg; a jövőbeli aktív foglalás lemondható. | Páciens |
+| **Foglalásom kezelése** | A foglalás a levélben kapott hivatkozással kezelhető és mondható le; itt kérhető új hivatkozás az e-mail címre. | Nyilvános |
 | **Szolgáltatóknak** | A szolgáltatói profil szerkesztése, mentése és közzététele; innen nyílnak a kezelőoldalak. | Szolgáltató |
-| **Belépés** | Bejelentkezés a megfelelő szerepkörrel. A kijelentkezéshez lásd a fenti címet. | Nyilvános |
+| **Belépés** | Bejelentkezés szakembereknek és kezelőknek; innen érhető el a szolgáltatói regisztráció. A kijelentkezéshez lásd a fenti címet. | Nyilvános |
 
 ### Szolgáltatói kezelőoldalak
 
@@ -74,7 +74,15 @@ Aktív páciens a **Szolgáltatói jogosultság** oldalon kérelmet nyújthat be
 - **Elérhetőségek kezelése**: jövőbeli, a szolgáltatás időtartamával egyező időpont nyitható meg, módosítható vagy zárható le. A foglalt időpont nem módosítható közvetlenül. Az átfedések és az időátállításkor nem egyértelmű helyi időpontok elutasítottak; az időpontok a profil időzónáját használják.
 - **Foglalások megtekintése**: a saját szolgáltatóhoz tartozó foglalások listája; a visszaigazolt foglalás innen lemondható.
 
-A szolgáltatások és elérhetőségek használata előtt először menteni kell a szolgáltatói profilt. Üres adatbázis esetén a rendszer nem hoz létre automatikusan szakembert vagy foglalható időpontot: szolgáltatóként hozzon létre és tegyen közzé profilt, adjon hozzá szolgáltatást, majd nyisson időpontot. Ezután páciensként a szakember részleteinél foglalhat. A foglalás eredménye és részletei a páciens felületén ellenőrizhetők.
+A szolgáltatások és elérhetőségek használata előtt először menteni kell a szolgáltatói profilt. Üres adatbázis esetén a rendszer nem hoz létre automatikusan szakembert vagy foglalható időpontot: szolgáltatóként hozzon létre és tegyen közzé profilt, adjon hozzá szolgáltatást, majd nyisson időpontot. Ezután kijelentkezve a szakember részleteinél név és e-mail cím megadásával foglalhat; a megerősítő levél fejlesztői környezetben a Mailpitben (`http://localhost:8025`) olvasható.
+
+### Vendégfoglalás
+
+A páciens fiók nélkül foglal: a szakember oldalán időpontot választ, megadja nevét és e-mail címét, és elfogadja az adatkezelést. Az időpontot a rendszer 30 percig (`BOOKING_GUEST_HOLD_MINUTES`) félreteszi, és megerősítő levelet küld; a foglalás csak a levélben lévő hivatkozáson, a „Foglalás megerősítése” gombbal válik véglegessé. Megerősítés nélkül a foglalás lejár, az időpont felszabadul. A megerősítés után a páciens kezelő hivatkozást kap, amellyel a jövőbeli foglalás lemondható; elveszett hivatkozás a **Foglalásom kezelése** oldalon kérhető újra (a válasz nem árulja el, van-e foglalás). Egy e-mail címhez egyszerre legfeljebb 3 megerősítetlen foglalás tartozhat.
+
+Bekapcsolás: `BOOKING_GUEST_BOOKINGS_ENABLED=true`, a titokkezelőből származó, legalább 32 véletlen bájtos Base64 `BOOKING_EMAIL_LINK_HMAC_KEY`, a HTTPS-es `BOOKING_PUBLIC_BASE_URL`, valamint az SMTP-beállítások. Bekapcsolt funkció hiányos kulccsal vagy URL-lel nem indul el. A hivatkozások a foglalás azonosítójából és a kulcsból számolódnak, az adatbázis nem tárolja őket; kulcscserekor a régi hivatkozások érvénytelenné válnak, új kezelő hivatkozás kérhető. Kikapcsolt funkciónál a szakember oldala jelzi, hogy online foglalás nem érhető el. A kimenő levelek az `email_outbox` táblán keresztül, újrapróbálással mennek ki. A korábbi, páciensfiókos `/api/bookings` REST API átmenetileg megmaradt, a felület nem használja.
+
+A `dev` profil a vendégfoglalást, az értesítéseket és a Mailpitet (`localhost:1025`, webes felület: `http://localhost:8025`) bekapcsolja, és nyilvános, kizárólag helyi HMAC-kulcsot használ.
 
 ### Gépi API
 

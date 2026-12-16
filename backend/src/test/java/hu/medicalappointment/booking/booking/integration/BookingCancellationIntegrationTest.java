@@ -71,8 +71,6 @@ class BookingCancellationIntegrationTest {
       .andExpect(status().isNotFound());
   mvc.perform(get("/api/bookings/{id}", missing).with(versionedUser(email(patient), PATIENT)))
       .andExpect(status().isNotFound());
-  mvc.perform(post("/bookings/{id}/cancel", missing).with(versionedUser(email(patient), PATIENT)).with(csrf()))
-      .andExpect(status().isNotFound());
   jdbc.update("INSERT INTO provider_profile(id,owner_user_id,status,time_zone) VALUES (?,?,'PUBLISHED','Asia/Tokyo')", profile, owner);
   jdbc.update("INSERT INTO service_category(id,name) VALUES (?,'Test')", service);
   jdbc.update("INSERT INTO service_offering(id,provider_profile_id,name,duration_minutes,status,category_id) VALUES (?,?,'Test',30,'ACTIVE',?)", service, profile, service);
@@ -93,9 +91,6 @@ class BookingCancellationIntegrationTest {
       .param("from", window.toString()).param("to", window.toString())).andExpect(status().isBadRequest());
   String localTime = jdbc.queryForObject("SELECT starts_at FROM booking WHERE id=?", OffsetDateTime.class, original)
       .atZoneSameInstant(ZoneId.of("Asia/Tokyo")).format(DateTimeFormatter.ofPattern("yyyy. MM. dd. HH:mm"));
-  mvc.perform(get("/bookings/{id}", original).with(versionedUser(email(patient), PATIENT)))
-      .andExpect(status().isOk()).andExpect(content().string(containsString(localTime)))
-      .andExpect(content().string(containsString("Asia/Tokyo")));
   mvc.perform(get("/provider/bookings").with(versionedUser(email(owner), PROVIDER)))
       .andExpect(status().isOk()).andExpect(content().string(containsString(localTime)))
       .andExpect(content().string(containsString("Asia/Tokyo")));
@@ -141,14 +136,9 @@ class BookingCancellationIntegrationTest {
   assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_event WHERE event_type='BookingCancelled' AND payload->>'bookingId'=?", Integer.class, third.toString())).isEqualTo(1);
 
   UUID fourth = book(other, slot);
-  mvc.perform(get("/bookings/mine").with(versionedUser(email(other), PATIENT)))
-      .andExpect(status().isOk()).andExpect(content().string(containsString("/bookings/" + fourth + "/cancel")))
-      .andExpect(content().string(containsString(localTime))).andExpect(content().string(containsString("Asia/Tokyo")))
-      .andExpect(content().string(containsString("name=\"_csrf\"")));
   jdbc.update("UPDATE service_offering SET status='INACTIVE' WHERE id=?", service);
-  mvc.perform(post("/bookings/{id}/cancel", fourth).with(versionedUser(email(other), PATIENT)).with(csrf()))
-      .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/bookings/mine"))
-      .andExpect(flash().attribute("successMessage", containsString("lemondása")));
+  mvc.perform(delete("/api/bookings/{id}", fourth).with(versionedUser(email(other), PATIENT)).with(csrf()))
+      .andExpect(status().isOk());
   assertThat(jdbc.queryForObject("SELECT status FROM availability_slot WHERE id=?", String.class, slot)).isEqualTo("CLOSED");
 
   UUID pastSlot = UUID.randomUUID(), pastBooking = UUID.randomUUID();

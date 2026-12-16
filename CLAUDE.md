@@ -15,21 +15,21 @@ Ezt a fájlt a Claude Code minden munkamenet elején automatikusan beolvassa. Id
 | `location` | Magyar településlista (V13, GeoNames), településfeloldás és javaslat-API (`/api/settlements`) |
 | `catalog` | Szolgáltatások (`ServiceOffering`) és ellátáskategóriák (`ServiceCategory`) |
 | `availability` | Időpontok (slotok): OPEN/BOOKED/CLOSED |
-| `booking` | Foglalás, lemondás, idempotencia |
+| `booking` | Vendégfoglalás (kérés → e-mailes megerősítés → kezelő hivatkozás), lejárat, lemondás, idempotencia; a fiókos `/api/bookings` csak gépi ügyfeleknek maradt |
 | `recommendation` | Ajánlott időpontok távolság és idő szerint |
-| `notification` | Értesítő e-mailek (RabbitMQ-fogyasztó + SMTP), alapból kikapcsolva |
-| `common` | Outbox, AMQP, metrikák, API-hibakezelés |
+| `notification` | Értesítő e-mailek (RabbitMQ-fogyasztó + SMTP), alapból kikapcsolva (dev-ben bekapcsolva) |
+| `common` | Outbox, AMQP, metrikák, API-hibakezelés, `EmailLinkSigner` (HMAC-hivatkozások), `email_outbox` levélsor |
 
 ## Parancsok (PowerShell, gyökérből)
 
 ```powershell
-docker compose up -d postgres rabbitmq
+docker compose up -d postgres rabbitmq mailpit                            # Mailpit (dev levelek): http://localhost:8025
 cd backend; .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"   # http://localhost:8080
 cd backend; .\mvnw.cmd test                                               # összes teszt
 node --test backend/src/test/js/provider-map.test.js                      # térkép JS-teszt (CI is futtatja)
 ```
 
-Dev fiókok: `provider@example.test` és `patient@example.test`, jelszó: `local-dev-only`.
+Dev fiókok: `provider@example.test` (szolgáltató) és `patient@example.test` (jóváhagyásra váró fiók), jelszó: `local-dev-only`. Foglaláshoz nem kell belépni.
 
 ## Szabályok és buktatók
 
@@ -60,8 +60,13 @@ Dev fiókok: `provider@example.test` és `patient@example.test`, jelszó: `local
 - [x] Térképhiba javítása („A térkép most nem érhető el. <cím>”): a profilnak nem volt koordinátája; Leaflet 1.9.4 webjarból, külön üzenet a hiányzó helyre és a betöltési hibára
 - [x] Alap ellátáskategóriák, kötelező választás
 - [x] Településlista; a profilon cím koordináta és időzóna nélkül; ajánlásnál településválasztó sugár helyett
-- [ ] Vendégfoglalás e-mail-megerősítéssel; a páciens-belépés megszűnik
+- [x] Vendégfoglalás e-mail-megerősítéssel; a páciens-belépés megszűnik
 - [ ] Vélemények (becenév, e-mail-megerősítés, moderálás)
 - [ ] Rendelőfotók feltöltése és galéria
 
 A további, nem az ötletlistából származó hiányok (üzemeltetés, tesztek, API) a `KODFELDERITES_ES_HIANYLISTA.md`-ben vannak.
+
+## Buktatók a helyi próbához
+
+- Windows-os `curl`-lel a parancssori ékezetes szöveg (pl. `--data-urlencode "name=Árvíz"`) nem UTF-8-ként megy át; kézi próbánál `%C3%81`-szerű kódolást használj. Az alkalmazás az UTF-8-at helyesen kezeli.
+- `@SpringBootTest` + `dev` profil + `spring.rabbitmq.dynamic=false` esetén az értesítési listener nem létező sorra iratkozna fel: ilyenkor `booking.notifications.enabled=false` kell.

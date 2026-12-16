@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="hu" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head('Páciens regisztráció')}"></head>
+<head th:replace="~{layout :: head('Szolgáltatói regisztráció')}"></head>
 <body>
 <header th:replace="~{layout :: header}"></header>
 <main>
-  <h1>Páciens regisztráció</h1>
+  <h1>Szolgáltatói regisztráció</h1>
+  <p>Szakemberként itt hozhat létre fiókot. Regisztráció után jelentkezzen be, és a <strong>Szolgáltatói jogosultság kérése</strong> menüpontban kérje a jóváhagyást; a kezelő jóváhagyása után kezelheti rendelőjét. Időpontfoglaláshoz nincs szükség fiókra.</p>
   <p th:if="${submitted}">A regisztrációs kérést feldolgoztuk. Ha rendelkezik fiókkal, jelentkezzen be.</p>
   <form class="form-stack" th:unless="${submitted}" th:action="@{/register}" th:object="${registration}" method="post">
     <p class="notice notice-error" th:if="${#fields.hasAnyErrors()}">Ellenőrizze az adatokat és a két jelszót. A jelszó legalább 12 karakteres és legfeljebb 72 bájtos lehet.</p>

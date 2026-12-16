@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Foglalásom kezelése')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+  <div th:replace="~{layout :: feedback}"></div>
+  <p class="eyebrow">Foglalás</p>
+  <h1>Foglalásom kezelése</h1>
+  <p>A foglalás megerősítésekor küldött levélben találja a kezelő hivatkozást. Ha elveszett, kérjen újat: elküldjük az e-mail címéhez tartozó jövőbeli foglalások hivatkozásait.</p>
+  <form class="form-stack" th:action="@{/bookings/manage-request}" method="post">
+    <label for="manage-email">E-mail cím
+      <input id="manage-email" name="email" type="email" maxlength="254" required autocomplete="email">
+    </label>
+    <div class="form-actions"><button type="submit">Hivatkozások kérése</button></div>
+  </form>
+</main>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>
