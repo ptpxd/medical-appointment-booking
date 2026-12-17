@@ -39,17 +39,54 @@
           <p class="meta" th:text="|${service.durationMinutes} perc|">Időtartam</p>
         </li>
       </ul>
-      <h3>Szabad időpontok</h3>
-      <form class="form-stack booking-form" th:if="${availabilitySlots != null and !#lists.isEmpty(availabilitySlots) and guestBookingEnabled}"
+      <h3 id="idopontok">Szabad időpontok</h3>
+      <section class="slot-calendar" th:if="${calendar != null}" aria-label="Naptár a szabad időpontok számával">
+        <div class="calendar-header">
+          <a th:if="${calendar.previous != null}" class="calendar-nav"
+             th:href="@{/providers/{id}(id=${provider.id},serviceId=${selectedServiceId},month=${calendar.previous})} + '#idopontok'">‹ Előző hónap</a>
+          <span th:if="${calendar.previous == null}" class="calendar-nav" aria-hidden="true"></span>
+          <h4 th:text="${calendar.title}">2027. február</h4>
+          <a th:if="${calendar.next != null}" class="calendar-nav"
+             th:href="@{/providers/{id}(id=${provider.id},serviceId=${selectedServiceId},month=${calendar.next})} + '#idopontok'">Következő hónap ›</a>
+          <span th:if="${calendar.next == null}" class="calendar-nav" aria-hidden="true"></span>
+        </div>
+        <table class="calendar-grid">
+          <thead>
+            <tr><th scope="col" abbr="hétfő">H</th><th scope="col" abbr="kedd">K</th><th scope="col" abbr="szerda">Sze</th>
+              <th scope="col" abbr="csütörtök">Cs</th><th scope="col" abbr="péntek">P</th><th scope="col" abbr="szombat">Szo</th>
+              <th scope="col" abbr="vasárnap">V</th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="week : ${calendar.weeks}">
+              <td th:each="d : ${week}" th:classappend="${!d.inMonth ? 'outside' : (d.selected ? 'selected' : (d.freeSlots > 0 ? 'free' : 'full'))}">
+                <a th:if="${d.inMonth and d.freeSlots > 0}" th:attr="aria-label=${d.label},aria-current=${d.selected ? 'date' : null}"
+                   th:href="@{/providers/{id}(id=${provider.id},serviceId=${selectedServiceId},day=${d.date})} + '#idopontok'">
+                  <span class="day-number" th:text="${d.dayOfMonth}">3</span>
+                  <span class="day-count" th:text="|${d.freeSlots} szabad|">3 szabad</span>
+                </a>
+                <span th:if="${d.inMonth and d.freeSlots == 0}" th:attr="aria-label=${d.label}">
+                  <span class="day-number" th:text="${d.dayOfMonth}">4</span>
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="meta" th:if="${calendar.selectedDay == null}">Ebben a hónapban nincs szabad időpont; lapozzon a következő hónapra.</p>
+      </section>
+      <form class="form-stack booking-form" th:if="${calendar != null and calendar.selectedDay != null and guestBookingEnabled}"
             th:action="@{/bookings}" method="post">
         <input type="hidden" name="idempotencyKey" th:value="${bookingKey}">
         <fieldset class="slot-list">
-          <legend>Válasszon időpontot</legend>
-          <label class="slot-option" th:each="slot, iter : ${availabilitySlots}">
-            <input type="radio" name="availabilitySlotId" th:value="${slot.id}" required th:checked="${iter.first}">
-            <span th:text="${#temporals.format(slot.startsAt, 'yyyy. MM. dd. HH:mm')
-                + (provider.timeZone == 'Europe/Budapest' ? '' : ' (' + provider.timeZone + ')')}">Időpont</span>
-          </label>
+          <legend th:text="|Szabad időpontok: ${calendar.selectedDayLabel}|">Válasszon időpontot</legend>
+          <div class="hour-group" th:each="hour : ${calendar.hours}">
+            <p class="hour-label" th:text="${hour.label}">09:00–10:00</p>
+            <div class="hour-slots">
+              <label class="slot-option" th:each="slot : ${hour.slots}">
+                <input type="radio" name="availabilitySlotId" th:value="${slot.id}" required th:checked="${slot.id == preselectedSlotId}">
+                <span th:text="${#temporals.format(slot.startsAt, 'HH:mm') + (provider.timeZone == 'Europe/Budapest' ? '' : ' (' + provider.timeZone + ')')}">09:00</span>
+              </label>
+            </div>
+          </div>
         </fieldset>
         <label for="guest-name">Név
           <input id="guest-name" name="guestName" maxlength="120" required autocomplete="name" th:value="${guestName}">
@@ -64,9 +101,12 @@
         <p class="meta">A foglalást a kapott levélben 30 percen belül meg kell erősítenie; addig az időpontot félretesszük Önnek. Fiók nem szükséges.</p>
         <div class="form-actions"><button type="submit">Időpont lefoglalása</button></div>
       </form>
-      <div class="slot-list" th:if="${availabilitySlots != null and !#lists.isEmpty(availabilitySlots) and !guestBookingEnabled}">
+      <div class="slot-list" th:if="${calendar != null and !guestBookingEnabled}">
         <p class="notice">Az online foglalás jelenleg nem érhető el. A szabad időpontok tájékoztató jellegűek; kérjük, vegye fel a kapcsolatot a rendelővel.</p>
-        <p th:each="slot : ${availabilitySlots}" th:text="${#temporals.format(slot.startsAt, 'yyyy. MM. dd. HH:mm')}">Időpont</p>
+        <div class="hour-group" th:each="hour : ${calendar.hours}">
+          <p class="hour-label" th:text="${hour.label}">09:00–10:00</p>
+          <p th:each="slot : ${hour.slots}" th:text="${#temporals.format(slot.startsAt, 'yyyy. MM. dd. HH:mm')}">Időpont</p>
+        </div>
       </div>
       <p class="empty-state" th:if="${availabilitySlots == null or #lists.isEmpty(availabilitySlots)}">Ehhez a szolgáltatáshoz jelenleg nincs szabad jövőbeli időpont.</p>
       <a th:if="${selectedServiceId != null}" th:href="@{/recommendations(serviceId=${selectedServiceId})}">Ajánlott időpontok</a>

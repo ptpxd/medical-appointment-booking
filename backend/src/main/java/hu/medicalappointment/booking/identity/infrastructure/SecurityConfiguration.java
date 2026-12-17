@@ -40,7 +40,7 @@ public class SecurityConfiguration {
      "/api/reviews/**"};
  /** A böngészős kliensek (Expo web) által CORS-szal elérhető publikus útvonalak. */
  static final String[] CORS_API = {"/api/providers/**", "/api/guest-bookings", "/api/guest-bookings/**",
-     "/api/reviews/**", "/api/settlements", "/api/recommendations", "/api/recommendations/nearby", "/api/categories"};
+     "/api/reviews/**", "/api/settlements", "/api/recommendations", "/api/recommendations/nearby", "/api/recommendations/nearby/providers", "/api/categories"};
 
  @Bean SecurityFilterChain security(HttpSecurity http,
      ObjectProvider<DatabaseSecurityConfiguration.AccountValidation> accountValidation,
@@ -72,7 +72,7 @@ public class SecurityConfiguration {
        .requestMatchers("/actuator/**").hasRole("OPERATOR")
        .requestMatchers("/operator/**").hasRole("OPERATOR")
        .requestMatchers("/provider-approval/**", "/provider-approval").hasRole("PATIENT")
-       .requestMatchers("/api/providers/**", "/api/recommendations", "/api/recommendations/nearby", "/api/categories", "/", "/providers/**", "/recommendations", "/recommendations/**", "/api/settlements", "/css/**", "/js/**", "/webjars/**").permitAll()
+       .requestMatchers("/api/providers/**", "/api/recommendations", "/api/recommendations/nearby", "/api/recommendations/nearby/providers", "/api/categories", "/", "/providers/**", "/recommendations", "/recommendations/**", "/api/settlements", "/css/**", "/js/**", "/webjars/**").permitAll()
        .requestMatchers(SESSIONLESS_API).permitAll()
        .requestMatchers("/api/provider/**", "/provider/**").hasRole("PROVIDER")
        .requestMatchers("/api/bookings/**").hasRole("PATIENT")

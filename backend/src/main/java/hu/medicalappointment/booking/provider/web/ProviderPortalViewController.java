@@ -24,6 +24,10 @@ import hu.medicalappointment.booking.provider.infrastructure.ProviderProfileJpaR
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.SliceImpl;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -43,7 +47,9 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Controller
@@ -89,30 +95,34 @@ public class ProviderPortalViewController {
       settlements.findById(profile.getSettlementId()).map(Settlement::getLabel).orElse("")));
   model.addAttribute("published", profile.getStatus() == ProviderProfile.Status.PUBLISHED);
   model.addAttribute("missingSettlement", profile.getSettlementId() == null && profile.getAddress() != null);
+  addMapCenter(model, profile);
   return "provider/profile-edit";
  }
 
- /** A címet település + utcacím alapján állítjuk össze; a koordináta a település középpontja, az időzóna nem változik. */
+ /** A helyjelölő térkép kiinduló nézete: a profil jelenlegi helye, ennek hiányában az ország közepe. */
+ private static void addMapCenter(Model model, ProviderProfile profile) {
+  boolean located = profile.getLatitude() != null && profile.getLongitude() != null;
+  model.addAttribute("mapCenterLatitude", located ? profile.getLatitude() : 47.16);
+  model.addAttribute("mapCenterLongitude", located ? profile.getLongitude() : 19.50);
+  model.addAttribute("mapCenterZoom", profile.isLocationPrecise() ? 17 : located ? 13 : 7);
+ }
+
+ /** Profil mentése a településlista és az opcionális térképi jelölő alapján ({@link ManageProviderProfileService#saveDetails}). */
  @PostMapping("/provider/profile")
  public String saveProfile(@ModelAttribute ProfileForm form, Principal principal, RedirectAttributes redirect, Model model) {
   User owner = currentUser(principal);
   ProviderProfile profile = profiles.findByOwnerUserId(owner.getId()).stream().findFirst()
       .orElseGet(() -> new ProviderProfile(UUID.randomUUID(), owner.getId()));
   try {
-   Settlement settlement = settlements.resolve(form.settlement());
-   String street = form.streetAddress() == null ? "" : form.streetAddress().strip();
-   String address = street.isEmpty() ? settlement.getLabel() : settlement.getLabel() + ", " + street;
-   profile.update(form.displayName(), form.description(), form.publicContact(), address,
-       settlement.getLatitude(), settlement.getLongitude(), profile.getTimeZone());
-   profile.locate(settlement.getId(), street.isEmpty() ? null : street, address,
-       settlement.getLatitude(), settlement.getLongitude());
-   profileManager.save(owner, profile);
+   profileManager.saveDetails(owner, new ManageProviderProfileService.ProfileDetails(form.displayName(),
+       form.description(), form.publicContact(), form.settlement(), form.streetAddress(), form.latitude(), form.longitude()));
    redirect.addFlashAttribute("successMessage", "A profil mentése sikerült.");
    return "redirect:/provider/profile";
   } catch (IllegalArgumentException exception) {
    model.addAttribute("profileForm", form);
    model.addAttribute("published", profile.getStatus() == ProviderProfile.Status.PUBLISHED);
    model.addAttribute("errorMessage", exception.getMessage());
+   addMapCenter(model, profile);
    return "provider/profile-edit";
   }
  }
@@ -253,22 +263,51 @@ public class ProviderPortalViewController {
   return "redirect:/provider/availability";
  }
 
+ /** A szolgáltatói foglaláslista egy oldalán megjelenő tételek száma. */
+ static final int BOOKINGS_PAGE_SIZE = 20;
+
+ /**
+  * Foglalások lapozva: alapból a közelgők (kezdés ≥ most) időrendben, "past" nézetben a korábbiak fordított
+  * időrendben. A szűrés és a lapozás az adatbázisban történik; érvénytelen oldalszám az első oldalt adja.
+  */
  @GetMapping("/provider/bookings")
- public String providerBookings(Principal principal, Model model) {
-  List<UUID> profileIds = profiles.findByOwnerUserId(currentUser(principal).getId()).stream()
-      .map(ProviderProfile::getId)
-      .toList();
-  List<ProviderBookingView> providerBookings = bookings.findAll().stream()
-      .filter(booking -> profileIds.contains(booking.getProviderProfileId()))
+ public String providerBookings(Principal principal, @RequestParam(defaultValue = "upcoming") String view,
+     @RequestParam(defaultValue = "0") String page, Model model) {
+  Map<UUID, ProviderProfile> ownProfiles = profiles.findByOwnerUserId(currentUser(principal).getId()).stream()
+      .collect(Collectors.toMap(ProviderProfile::getId, Function.identity()));
+  boolean past = "past".equals(view);
+  int pageNumber = parsePage(page);
+  OffsetDateTime now = OffsetDateTime.now();
+  Slice<Booking> slice = ownProfiles.isEmpty() ? new SliceImpl<>(List.of())
+      : past
+          ? bookings.findByProviderProfileIdInAndStartsAtLessThan(ownProfiles.keySet(), now,
+              PageRequest.of(pageNumber, BOOKINGS_PAGE_SIZE, Sort.by(Sort.Order.desc("startsAt"), Sort.Order.desc("id"))))
+          : bookings.findByProviderProfileIdInAndStartsAtGreaterThanEqual(ownProfiles.keySet(), now,
+              PageRequest.of(pageNumber, BOOKINGS_PAGE_SIZE, Sort.by(Sort.Order.asc("startsAt"), Sort.Order.asc("id"))));
+  Map<UUID, ServiceOffering> bookedServices = services.findAllById(
+          slice.getContent().stream().map(Booking::getServiceId).distinct().toList()).stream()
+      .collect(Collectors.toMap(ServiceOffering::getId, Function.identity()));
+  List<ProviderBookingView> providerBookings = slice.getContent().stream()
       .map(booking -> {
-       ProviderProfile profile = profiles.findById(booking.getProviderProfileId()).orElseThrow();
-       return new ProviderBookingView(booking, profile,
-           services.findById(serviceIdFor(booking)).orElseThrow(),
+       ProviderProfile profile = ownProfiles.get(booking.getProviderProfileId());
+       return new ProviderBookingView(booking, profile, bookedServices.get(booking.getServiceId()),
            booking.getStartsAt().atZoneSameInstant(ZoneId.of(profile.getTimeZone())));
       })
       .toList();
   model.addAttribute("bookings", providerBookings);
+  model.addAttribute("view", past ? "past" : "upcoming");
+  model.addAttribute("page", pageNumber);
+  model.addAttribute("hasNext", slice.hasNext());
+  model.addAttribute("hasPrevious", pageNumber > 0);
   return "provider/bookings";
+ }
+
+ private static int parsePage(String page) {
+  try {
+   return Math.max(0, Math.min(Integer.parseInt(page), 100_000));
+  } catch (NumberFormatException exception) {
+   return 0;
+  }
  }
 
  @PostMapping("/provider/bookings/{bookingId}/cancel")
@@ -293,10 +332,6 @@ public class ProviderPortalViewController {
   model.addAttribute("errorMessage", "A szolgáltatói adatok most nem érhetők el. Próbálja újra később.");
   return "error/service-unavailable";
  }
- private UUID serviceIdFor(Booking booking) {
-  return slots.findById(booking.getAvailabilitySlotId())
-      .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)).getServiceId();
- }
 
  private ProviderProfile ownProfile(User owner) {
   return profiles.findByOwnerUserId(owner.getId()).stream().findFirst()
@@ -308,13 +343,15 @@ public class ProviderPortalViewController {
       .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
  }
 
+ /** {@code latitude}/{@code longitude}: a térképen megjelölt pontos hely; üres, ha nincs jelölő. */
  public record ProfileForm(String displayName, String description, String publicContact, String settlement,
-     String streetAddress) {
+     String streetAddress, Double latitude, Double longitude) {
   /** Település nélküli (régi) profilnál a korábbi szabad szöveges cím kerül az utcacím mezőbe, hogy ne vesszen el. */
   static ProfileForm from(ProviderProfile profile, String settlementLabel) {
    String street = profile.getSettlementId() == null ? profile.getAddress() : profile.getStreetAddress();
    return new ProfileForm(profile.getDisplayName(), profile.getDescription(), profile.getPublicContact(),
-       settlementLabel, street);
+       settlementLabel, street, profile.isLocationPrecise() ? profile.getLatitude() : null,
+       profile.isLocationPrecise() ? profile.getLongitude() : null);
   }
  }
 

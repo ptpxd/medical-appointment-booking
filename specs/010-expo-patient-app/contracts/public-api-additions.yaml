@@ -61,10 +61,13 @@ components:
     PublicProviderView:
       type: object
       additionalProperties: false
-      required: [id, name, services, photos, bookingEnabled]
+      required: [id, name, services, photos, bookingEnabled, locationPrecise]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
+        locationPrecise:
+          type: boolean
+          description: Igaz, ha a koordinátát a szolgáltató a térképen megjelölte; hamis, ha csak a település középpontja (spec 011).
         bookingEnabled:
           type: boolean
           description: Be van-e kapcsolva az online (e-mailes) foglalás és véleményírás; false esetén az időpontok csak tájékoztatók.

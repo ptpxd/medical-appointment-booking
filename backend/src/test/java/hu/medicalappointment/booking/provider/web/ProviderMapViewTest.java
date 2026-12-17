@@ -40,4 +40,21 @@ class ProviderMapViewTest {
       .andExpect(content().string(not(containsString("<img src=x onerror=alert(1)>"))))
       .andExpect(content().string(containsString("id=\"provider-map-error\"")));
  }
+
+ @Test
+ void mapTellsWhetherTheLocationIsPinnedOrOnlyTheSettlement() throws Exception {
+  UUID id = UUID.randomUUID();
+  var profile = new ProviderProfile(id, UUID.randomUUID());
+  profile.locate(7, "Kossuth utca 49.", "4024 Debrecen, Kossuth utca 49.", 47.5333, 21.6333);
+  profile.publish();
+  when(profiles.findById(id)).thenReturn(Optional.of(profile));
+  mvc.perform(get("/providers/{id}/map", id))
+      .andExpect(content().string(containsString("data-precise=\"false\"")))
+      .andExpect(content().string(containsString("pontos helye nincs megjelölve")));
+
+  profile.pinpoint(47.5289, 21.6254);
+  mvc.perform(get("/providers/{id}/map", id))
+      .andExpect(content().string(containsString("data-precise=\"true\"")))
+      .andExpect(content().string(not(containsString("pontos helye nincs megjelölve"))));
+ }
 }

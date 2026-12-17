@@ -7,6 +7,10 @@
   <div th:replace="~{layout :: feedback}"></div>
   <p class="eyebrow">Szolgáltatói felület</p>
   <h1>Foglalások</h1>
+  <nav class="booking-views" aria-label="Foglalások nézete">
+    <a th:href="@{/provider/bookings}" th:attr="aria-current=${view == 'upcoming' ? 'page' : null}">Közelgő foglalások</a>
+    <a th:href="@{/provider/bookings(view='past')}" th:attr="aria-current=${view == 'past' ? 'page' : null}">Korábbi foglalások</a>
+  </nav>
   <section class="card-grid" th:if="${bookings != null and !#lists.isEmpty(bookings)}" aria-label="Saját rendelési foglalások">
     <article class="card" th:each="entry : ${bookings}">
       <h2 th:text="${entry.service.name}">Szolgáltatás</h2>
@@ -19,9 +23,18 @@
       </form>
     </article>
   </section>
-  <section class="empty-state" th:if="${bookings == null or #lists.isEmpty(bookings)}">
-    <h2>Még nincs foglalás</h2>
+  <nav class="pager" aria-label="Lapozás" th:if="${hasPrevious or hasNext}">
+    <a th:if="${hasPrevious}" th:href="@{/provider/bookings(view=${view},page=${page - 1})}">‹ Előző oldal</a>
+    <span th:text="|${page + 1}. oldal|">1. oldal</span>
+    <a th:if="${hasNext}" th:href="@{/provider/bookings(view=${view},page=${page + 1})}">Következő oldal ›</a>
+  </nav>
+  <section class="empty-state" th:if="${(bookings == null or #lists.isEmpty(bookings)) and page == 0}">
+    <h2 th:text="${view == 'past'} ? 'Nincs korábbi foglalás' : 'Nincs közelgő foglalás'">Nincs közelgő foglalás</h2>
     <p>A szolgáltatói profilhoz érkező foglalások itt jelennek meg.</p>
+  </section>
+  <section class="empty-state" th:if="${(bookings == null or #lists.isEmpty(bookings)) and page > 0}">
+    <h2>Nincs több foglalás</h2>
+    <p><a th:href="@{/provider/bookings(view=${view})}">Vissza az első oldalra</a></p>
   </section>
 </main>
 <footer th:replace="~{layout :: footer}"></footer>

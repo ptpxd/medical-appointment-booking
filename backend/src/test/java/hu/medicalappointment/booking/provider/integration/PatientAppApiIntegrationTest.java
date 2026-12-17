@@ -8,6 +8,7 @@ import hu.medicalappointment.booking.common.application.EmailLinkSigner;
 import hu.medicalappointment.booking.common.infrastructure.OutboxPublisher;
 import hu.medicalappointment.booking.notification.infrastructure.SmtpMailSender;
 import org.junit.jupiter.api.BeforeEach;
+import hu.medicalappointment.booking.recommendation.infrastructure.RecommendationProjection;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -60,6 +61,7 @@ class PatientAppApiIntegrationTest {
  }
 
  @Autowired MockMvc mvc;
+ @Autowired RecommendationProjection projection;
  @Autowired JdbcTemplate jdbc;
  @Autowired ObjectMapper json;
  @Autowired EmailLinkSigner links;
@@ -149,6 +151,7 @@ class PatientAppApiIntegrationTest {
   JsonNode detail = getJson("/api/providers/" + nearProvider);
   assertThat(detail.path("publicContact").asText()).isEqualTo("+36 1 234 5678");
   assertThat(detail.path("bookingEnabled").asBoolean()).isTrue();
+  assertThat(detail.path("locationPrecise").isBoolean()).isTrue();
   assertThat(detail.path("latitude").asDouble()).isEqualTo(47.53);
   assertThat(detail.at("/photos/0/caption").asText()).isEqualTo("Váró");
   assertThat(detail.at("/photos/0/url").asText()).matches("https?://[^/]+/providers/" + nearProvider + "/photos/[0-9a-f-]{36}");
@@ -166,6 +169,7 @@ class PatientAppApiIntegrationTest {
 
  @Test
  void nearbyRecommendationsSortByDistanceThenTime() throws Exception {
+  projection.rebuild(); // a JDBC-vel beszúrt időpontokról nem érkezik esemény
   JsonNode results = getJson("/api/recommendations/nearby?categoryId=" + category + "&settlement=Debrecen");
   assertThat(results).hasSize(3);
   assertThat(results.get(0).path("providerName").asText()).isEqualTo("Dr. Debreceni");

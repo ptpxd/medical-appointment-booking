@@ -37,6 +37,8 @@ export interface PublicProvider {
   photos: PublicPhoto[];
   /** Be van-e kapcsolva az online (e-mailes) foglalás és véleményírás; ha nem, az időpontok csak tájékoztatók. */
   bookingEnabled: boolean;
+  /** Hamis, ha a koordináta csak a település középpontja (a szolgáltató nem jelölte meg a pontos helyet). */
+  locationPrecise: boolean;
 }
 
 export interface PublicCategory {
@@ -60,15 +62,22 @@ export interface AlternativeSlot {
   endsAt: string;
 }
 
-export interface NearbyRecommendation {
+/** Ajánlott rendelő a legkorábbi legfeljebb 3 szabad időponttal (spec 013). */
+export interface NearbyProviderRecommendation {
   providerId: string;
   providerName: string;
   address: string | null;
+  distanceKm: number;
+  /** A feltételeknek megfelelő összes szabad időpont száma (legalább a slots hossza). */
+  totalSlots: number;
+  slots: RecommendedSlot[];
+}
+
+export interface RecommendedSlot {
+  slotId: string;
   serviceId: string;
   serviceName: string;
-  slotId: string;
   startsAt: string;
-  distanceKm: number;
 }
 
 export interface SettlementSuggestion {

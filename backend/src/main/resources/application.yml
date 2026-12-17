@@ -36,7 +36,11 @@ booking:
       # A publikus (fiók nélküli) API-t böngészőből hívó kliensek eredetei, vesszővel elválasztva.
       allowed-origins: ${BOOKING_API_CORS_ALLOWED_ORIGINS:}
   recommendations:
-    projection-enabled: ${BOOKING_RECOMMENDATION_PROJECTION_ENABLED:false}
+    # Az ajánlás olvasómodelljét (recommendation_projection/_slot) mindig karbantartjuk: a szolgáltatói műveletek
+    # után azonnal, és rebuild-delay-ms időközönként teljesen újraépítve. Ha events-enabled igaz, a foglalási
+    # eseményeket is fogyasztjuk a booking.events sorból (a sor csak ekkor jön létre, így nem halmozódik fel).
+    events-enabled: ${BOOKING_RECOMMENDATION_EVENTS_ENABLED:true}
+    rebuild-delay-ms: ${BOOKING_RECOMMENDATION_REBUILD_DELAY_MS:30000}
   notifications:
     enabled: ${BOOKING_NOTIFICATIONS_ENABLED:false}
   mail:

@@ -24,7 +24,7 @@ const provider: PublicProvider = {
   rating: null,
   services: [{ id: 's1', name: 'Kontroll', durationMinutes: 30, categoryId: null, categoryName: null }],
   photos: [],
-  bookingEnabled: true,
+  bookingEnabled: true, locationPrecise: false,
 };
 
 async function renderForm() {

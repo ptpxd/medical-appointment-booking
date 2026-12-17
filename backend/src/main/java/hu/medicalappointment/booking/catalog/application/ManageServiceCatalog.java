@@ -7,7 +7,9 @@ import hu.medicalappointment.booking.catalog.infrastructure.ServiceOfferingJpaRe
 import hu.medicalappointment.booking.availability.domain.AvailabilitySlot;
 import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlotJpaRepository;
 import hu.medicalappointment.booking.provider.infrastructure.ProviderProfileJpaRepository;
+import hu.medicalappointment.booking.common.application.ProviderOfferChanged;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,13 +24,15 @@ public class ManageServiceCatalog {
  private final ProviderProfileJpaRepository profiles;
  private final ServiceCategoryJpaRepository categories;
  private final AvailabilitySlotJpaRepository slots;
+ private final ApplicationEventPublisher events;
 
  public ManageServiceCatalog(ServiceOfferingJpaRepository services, ProviderProfileJpaRepository profiles,
-     ServiceCategoryJpaRepository categories, AvailabilitySlotJpaRepository slots) {
+     ServiceCategoryJpaRepository categories, AvailabilitySlotJpaRepository slots, ApplicationEventPublisher events) {
   this.services = services;
   this.profiles = profiles;
   this.categories = categories;
   this.slots = slots;
+  this.events = events;
  }
 
  /** Új szolgáltatás; az ellátáskategória kötelező, és csak előre megadott (alap) kategória lehet. */
@@ -70,6 +74,7 @@ public class ManageServiceCatalog {
   offering.setDurationMinutes(duration);
   offering.setCategoryId(categoryId);
   offering.setStatus(status);
+  events.publishEvent(new ProviderOfferChanged(profileId));
  }
 
  private static void validate(String name, String description, Integer duration) {

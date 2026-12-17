@@ -35,7 +35,7 @@ import static org.mockito.Mockito.verify;
 
 @SpringBootTest(properties = {
     "booking.notifications.enabled=true",
-    "booking.recommendations.projection-enabled=true",
+    "booking.recommendations.events-enabled=true",
     "booking.recommendations.initial-delay-ms=60000",
     "booking.notifications.initial-delay-ms=60000",
     "booking.outbox.initial-delay-ms=60000"

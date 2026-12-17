@@ -1,55 +1,72 @@
 package hu.medicalappointment.booking.recommendation.application;
 
-import hu.medicalappointment.booking.availability.domain.AvailabilitySlot;
-import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlotJpaRepository;
-import hu.medicalappointment.booking.catalog.domain.ServiceOffering;
-import hu.medicalappointment.booking.catalog.infrastructure.ServiceOfferingJpaRepository;
-import hu.medicalappointment.booking.provider.domain.ProviderProfile;
-import hu.medicalappointment.booking.provider.infrastructure.ProviderProfileJpaRepository;
 import hu.medicalappointment.booking.recommendation.domain.AppointmentRanker;
+import hu.medicalappointment.booking.recommendation.infrastructure.RecommendationProjection;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
-import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Ajánlott időpontok: a jelölteket az olvasómodellből választja, az élő adatokon ellenőrzi, a kiinduló ponttól mért
+ * távolság alapján szűri, és az {@link AppointmentRanker} szabálya szerint rangsorolja.
+ */
 @Service
 public class RecommendAppointmentsService {
- private final AvailabilitySlotJpaRepository slots;
- private final ProviderProfileJpaRepository profiles;
- private final ServiceOfferingJpaRepository services;
+ private final RecommendationProjection projection;
 
- public RecommendAppointmentsService(AvailabilitySlotJpaRepository slots,ProviderProfileJpaRepository profiles,
-     ServiceOfferingJpaRepository services){this.slots=slots;this.profiles=profiles;this.services=services;}
+ public RecommendAppointmentsService(RecommendationProjection projection) {
+  this.projection = projection;
+ }
 
+ /** Rangsorolt találat a szolgáltatás azonosítójával és a kiszámolt távolsággal. */
+ public record Match(AppointmentRanker.Candidate candidate, UUID serviceId, double distanceKm) {}
+
+ /** Egy szolgáltatás ajánlott időpontjai (gépi felület, spec 001). */
  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
- public List<AppointmentRanker.Candidate> recommend(UUID serviceId,double latitude,double longitude,double radiusKm,OffsetDateTime from,OffsetDateTime to){
-  if(serviceId==null || !Double.isFinite(latitude) || latitude < -90 || latitude > 90
-      || !Double.isFinite(longitude) || longitude < -180 || longitude > 180
-      || !Double.isFinite(radiusKm) || radiusKm < 1 || radiusKm > 500) throw new IllegalArgumentException("Invalid search criteria");
-  var candidates=new ArrayList<AppointmentRanker.Candidate>();
-  var now=OffsetDateTime.now();
-  var lower=from==null?now:from;
-  var upper=to==null?now.plusYears(1):to;
-  if(!lower.isBefore(upper)) throw new IllegalArgumentException("from must precede to");
+ public List<AppointmentRanker.Candidate> recommend(UUID serviceId, double latitude, double longitude, double radiusKm,
+     OffsetDateTime from, OffsetDateTime to) {
+  if (serviceId == null) throw new IllegalArgumentException("Invalid search criteria");
+  return match(List.of(serviceId), latitude, longitude, radiusKm, from, to).stream().map(Match::candidate).toList();
+ }
 
-  var offering=services.findById(serviceId).filter(service -> service.getStatus()==ServiceOffering.Status.ACTIVE);
-  if(offering.isEmpty()) return candidates;
-  var owner=profiles.findById(offering.get().getProviderProfileId())
-      .filter(profile -> profile.getStatus()==ProviderProfile.Status.PUBLISHED);
-  if(owner.isEmpty()) return candidates;
-  ProviderProfile profile=owner.get();
-  if(profile.getLatitude()==null||profile.getLongitude()==null) return candidates;
-  double distance=AppointmentRanker.distanceKm(latitude,longitude,profile.getLatitude(),profile.getLongitude());
-  if(distance>radiusKm) return candidates;
-  for(AvailabilitySlot slot:slots.findAvailableInWindow(profile.getId(),serviceId,
-      AvailabilitySlot.Status.OPEN,lower,upper,now)){
-   candidates.add(new AppointmentRanker.Candidate(profile.getId(),profile.getLatitude(),profile.getLongitude(),slot.getId(),Timestamp.from(slot.getStartsAt().toInstant()),"Távolság: "+String.format(java.util.Locale.ROOT,"%.1f",distance)+" km; soron következő nyitott időpont"));
+ /** Több szolgáltatás (pl. egy ellátáskategória) ajánlott időpontjai egyetlen rangsorban. */
+ @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+ public List<Match> match(Collection<UUID> serviceIds, double latitude, double longitude, double radiusKm,
+     OffsetDateTime from, OffsetDateTime to) {
+  if (serviceIds == null || !Double.isFinite(latitude) || latitude < -90 || latitude > 90
+      || !Double.isFinite(longitude) || longitude < -180 || longitude > 180
+      || !Double.isFinite(radiusKm) || radiusKm < 1 || radiusKm > 500) {
+   throw new IllegalArgumentException("Invalid search criteria");
   }
-  return new AppointmentRanker().rank(candidates,latitude,longitude);
+  var now = OffsetDateTime.now();
+  var lower = from == null ? now : from;
+  var upper = to == null ? now.plusYears(1) : to;
+  if (!lower.isBefore(upper)) throw new IllegalArgumentException("from must precede to");
+
+  var slotIds = projection.candidateSlotIds(serviceIds, lower, upper, now);
+  Map<UUID, Match> matches = new HashMap<>();
+  List<AppointmentRanker.Candidate> candidates = new ArrayList<>();
+  for (var slot : projection.bookable(slotIds, lower, upper, now)) {
+   double distance = AppointmentRanker.distanceKm(latitude, longitude, slot.latitude(), slot.longitude());
+   if (distance > radiusKm) continue;
+   var candidate = new AppointmentRanker.Candidate(slot.providerProfileId(), slot.latitude(), slot.longitude(),
+       slot.slotId(), Date.from(slot.startsAt().toInstant()),
+       "Távolság: " + String.format(Locale.ROOT, "%.1f", distance) + " km; soron következő nyitott időpont");
+   candidates.add(candidate);
+   matches.put(slot.slotId(), new Match(candidate, slot.serviceId(), distance));
+  }
+  return new AppointmentRanker().rank(candidates, latitude, longitude).stream()
+      .map(candidate -> matches.get(candidate.slotId()))
+      .toList();
  }
 }

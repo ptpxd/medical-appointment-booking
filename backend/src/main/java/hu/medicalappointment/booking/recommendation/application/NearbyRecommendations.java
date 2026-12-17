@@ -7,7 +7,6 @@ import hu.medicalappointment.booking.location.application.SettlementDirectory;
 import hu.medicalappointment.booking.location.domain.Settlement;
 import hu.medicalappointment.booking.provider.domain.ProviderProfile;
 import hu.medicalappointment.booking.provider.infrastructure.ProviderProfileJpaRepository;
-import hu.medicalappointment.booking.recommendation.domain.AppointmentRanker;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,8 +17,12 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Ajánlott időpontok ellátáskategória, kiinduló település és naptári időszak alapján. A weboldal és a gépi felület
@@ -49,6 +52,43 @@ public class NearbyRecommendations {
 
  public record Result(ProviderProfile provider, UUID serviceId, String serviceName, UUID slotId,
      ZonedDateTime startsAt, String reason, double distanceKm) {}
+
+ /** Rendelőnként ennyi (legkorábbi) időpontot mutat az ajánlás (spec 013). */
+ public static final int SLOTS_PER_PROVIDER = 3;
+
+ /**
+  * Egy rendelő ajánlása: a távolság, a legkorábbi legfeljebb {@value #SLOTS_PER_PROVIDER} időpont (kezdés szerint)
+  * és a feltételeknek megfelelő összes szabad időpont száma.
+  */
+ public record ProviderRecommendation(ProviderProfile provider, double distanceKm, List<Result> slots, int totalSlots) {}
+
+ /**
+  * Ugyanaz a keresés, mint a {@link #find}, rendelőnként csoportosítva (spec 013). Sorrend: távolság, a rendelő
+  * legkorábbi időpontja, a rendelő azonosítója. A szűrés, a validálás és a hibák azonosak a {@link #find}-éval.
+  */
+ @Transactional(readOnly = true)
+ public List<ProviderRecommendation> findByProvider(UUID categoryId, String settlement, String from, String to,
+     double radiusKm) {
+  return groupByProvider(find(categoryId, settlement, from, to, radiusKm));
+ }
+
+ /** A rangsorolt (távolság, kezdés) időpontlistából rendelőnkénti ajánlás; a rendelőn belüli sorrend megmarad. */
+ static List<ProviderRecommendation> groupByProvider(List<Result> results) {
+  Map<UUID, List<Result>> byProvider = new LinkedHashMap<>();
+  for (Result result : results) {
+   byProvider.computeIfAbsent(result.provider().getId(), id -> new ArrayList<>()).add(result);
+  }
+  return byProvider.values().stream()
+      .map(slots -> {
+       List<Result> earliest = slots.stream().sorted(Comparator.comparing(Result::startsAt)).toList();
+       return new ProviderRecommendation(earliest.get(0).provider(), earliest.get(0).distanceKm(),
+           earliest.subList(0, Math.min(SLOTS_PER_PROVIDER, earliest.size())), earliest.size());
+      })
+      .sorted(Comparator.comparingDouble(ProviderRecommendation::distanceKm)
+          .thenComparing(group -> group.slots().get(0).startsAt())
+          .thenComparing(group -> group.provider().getId()))
+      .toList();
+ }
 
  /** Hibás keresési feltétel, mezőnkénti magyar üzenettel; az első hiba a legfontosabb. */
  public static class InvalidQueryException extends RuntimeException {
@@ -92,23 +132,25 @@ public class NearbyRecommendations {
   }
   if (!errors.isEmpty()) throw new InvalidQueryException(errors);
 
-  double latitude = origin.getLatitude();
-  double longitude = origin.getLongitude();
-  OffsetDateTime windowStart = fromTime;
-  OffsetDateTime windowEnd = toTime;
-  return selected.stream()
-      .flatMap(offering -> recommendations.recommend(offering.getId(), latitude, longitude, radiusKm, windowStart, windowEnd)
-          .stream()
-          .flatMap(candidate -> profiles.findById(candidate.providerId())
-              .filter(provider -> provider.getStatus() == ProviderProfile.Status.PUBLISHED
-                  && provider.getLatitude() != null && provider.getLongitude() != null
-                  && Double.compare(provider.getLatitude(), candidate.latitude()) == 0
-                  && Double.compare(provider.getLongitude(), candidate.longitude()) == 0)
-              .map(provider -> new Result(provider, offering.getId(), offering.getName(), candidate.slotId(),
-                  candidate.startsAt().toInstant().atZone(ZoneId.of(provider.getTimeZone())), candidate.reason(),
-                  AppointmentRanker.distanceKm(latitude, longitude, provider.getLatitude(), provider.getLongitude())))
-              .stream()))
-      .sorted(Comparator.comparingDouble(Result::distanceKm).thenComparing(Result::startsAt))
+  Map<UUID, ServiceOffering> offerings = selected.stream()
+      .collect(Collectors.toMap(ServiceOffering::getId, Function.identity()));
+  var matches = recommendations.match(offerings.keySet(), origin.getLatitude(), origin.getLongitude(), radiusKm,
+      fromTime, toTime);
+  Map<UUID, ProviderProfile> providers = profiles.findAllById(
+          matches.stream().map(match -> match.candidate().providerId()).distinct().toList()).stream()
+      .collect(Collectors.toMap(ProviderProfile::getId, Function.identity()));
+  // A sorrend a rangsorolóé (AppointmentRanker): távolság, kezdés, időpont-azonosító. A közzétételt az élő
+  // ellenőrzés már biztosítja; a szűrés itt a megjelenített profiladatokra vonatkozó kiegészítő védelem.
+  return matches.stream()
+      .filter(match -> providers.containsKey(match.candidate().providerId())
+          && providers.get(match.candidate().providerId()).getStatus() == ProviderProfile.Status.PUBLISHED)
+      .map(match -> {
+       ProviderProfile provider = providers.get(match.candidate().providerId());
+       ServiceOffering offering = offerings.get(match.serviceId());
+       return new Result(provider, offering.getId(), offering.getName(), match.candidate().slotId(),
+           match.candidate().startsAt().toInstant().atZone(ZoneId.of(provider.getTimeZone())),
+           match.candidate().reason(), match.distanceKm());
+      })
       .toList();
  }
 

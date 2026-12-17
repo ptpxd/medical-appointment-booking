@@ -1,7 +1,9 @@
 package hu.medicalappointment.booking.recommendation.integration;
 
+import hu.medicalappointment.booking.availability.application.ManageAvailabilityService;
 import hu.medicalappointment.booking.common.infrastructure.OutboxPublisher;
 import hu.medicalappointment.booking.recommendation.application.RecommendAppointmentsService;
+import hu.medicalappointment.booking.recommendation.infrastructure.RecommendationProjection;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -42,6 +44,8 @@ class RecommendAppointmentsIntegrationTest {
  }
 
  @Autowired RecommendAppointmentsService recommendations;
+ @Autowired RecommendationProjection projection;
+ @Autowired ManageAvailabilityService availability;
  @Autowired JdbcTemplate jdbc;
  @Autowired MockMvc mvc;
  @MockitoBean OutboxPublisher outboxPublisher;
@@ -65,6 +69,7 @@ class RecommendAppointmentsIntegrationTest {
       UUID.randomUUID(), profile, service, start.minusDays(4), start.minusDays(4).plusMinutes(30),
       UUID.randomUUID(), profile, service, start.plusHours(2), start.plusHours(2).plusMinutes(30));
 
+  projection.rebuild();
   var results = recommendations.recommend(service, 47.5, 19, 1, start, start.plusHours(3));
   assertThat(results).hasSize(1);
   assertThat(results.getFirst().providerId()).isEqualTo(profile);
@@ -111,6 +116,7 @@ class RecommendAppointmentsIntegrationTest {
    jdbc.update("INSERT INTO availability_slot(id,provider_profile_id,service_id,starts_at,ends_at,status) VALUES (?,?,?,?,?,'OPEN')",
        UUID.randomUUID(), pair[0], pair[1], start, start.plusMinutes(30));
   }
+  projection.rebuild();
   String page = mvc.perform(get("/recommendations").param("categoryId", category.toString()).param("search", "1")
       .param("settlement", "Budapest").param("radiusKm", "50"))
       .andExpect(status().isOk()).andExpect(content().string(containsString("Közeli rendelő")))
@@ -120,5 +126,51 @@ class RecommendAppointmentsIntegrationTest {
   assertThat(page).contains("/providers/" + profile1 + "?serviceId=" + service1)
       .contains("/providers/" + profile2 + "?serviceId=" + service2);
   assertThat(page.indexOf("Közeli rendelő")).isLessThan(page.indexOf("Távoli rendelő"));
+ }
+
+ /** Spec 012, US1: az olvasómodellből választott jelöltet mindig az élő adat dönti el; szolgáltatói művelet után azonnal friss. */
+ @Test
+ void readModelIsRefreshedByProviderActionsAndNeverShowsUnbookableSlots() {
+  UUID owner = UUID.randomUUID(), profile = UUID.randomUUID(), service = UUID.randomUUID();
+  jdbc.update("INSERT INTO app_user(id,email,password_hash,role,status) VALUES (?,?,'hash','PROVIDER','ACTIVE')", owner, owner + "@example.test");
+  jdbc.update("INSERT INTO provider_profile(id,owner_user_id,status,latitude,longitude) VALUES (?,?,'PUBLISHED',46.25,20.14)", profile, owner);
+  jdbc.update("INSERT INTO service_category(id,name) VALUES (?,'Olvasómodell')", service);
+  jdbc.update("INSERT INTO service_offering(id,provider_profile_id,name,duration_minutes,status,category_id) VALUES (?,?,'Vizsgálat',30,'ACTIVE',?)",
+      service, profile, service);
+  OffsetDateTime start = OffsetDateTime.now(ZoneOffset.UTC).plusDays(4).truncatedTo(ChronoUnit.SECONDS);
+
+  // Új időpont a szolgáltatói műveleten keresztül: a véglegesítés után azonnal ajánlható, újraépítés nélkül.
+  var slot = availability.create(owner, profile, service, start, start.plusMinutes(30)).getId();
+  assertThat(recommendations.recommend(service, 46.25, 20.14, 5, null, null))
+      .extracting(candidate -> candidate.slotId()).containsExactly(slot);
+
+  // Az olvasómodell még szabadnak tudja, de élőben foglalt: nem jelenhet meg; újra szabadon ismét igen.
+  jdbc.update("UPDATE availability_slot SET status='BOOKED' WHERE id=?", slot);
+  assertThat(slotsInReadModel(slot)).isEqualTo(1);
+  assertThat(recommendations.recommend(service, 46.25, 20.14, 5, null, null)).isEmpty();
+  jdbc.update("UPDATE availability_slot SET status='OPEN' WHERE id=?", slot);
+  assertThat(recommendations.recommend(service, 46.25, 20.14, 5, null, null)).hasSize(1);
+
+  // A rendelő élő helye számít: ha elköltözik a keresési sugáron kívülre, a régi vetületi koordináta nem téveszt meg.
+  jdbc.update("UPDATE provider_profile SET latitude=47.5, longitude=19.0 WHERE id=?", profile);
+  assertThat(recommendations.recommend(service, 46.25, 20.14, 5, null, null)).isEmpty();
+  jdbc.update("UPDATE provider_profile SET latitude=46.25, longitude=20.14 WHERE id=?", profile);
+
+  // Lezárás után azonnal eltűnik az olvasómodellből is.
+  availability.close(owner, profile, slot);
+  assertThat(slotsInReadModel(slot)).isZero();
+  assertThat(recommendations.recommend(service, 46.25, 20.14, 5, null, null)).isEmpty();
+
+  // A vetület származtatott adat: a forrás törlését nem akadályozza (ON DELETE CASCADE).
+  availability.create(owner, profile, service, start.plusHours(1), start.plusHours(1).plusMinutes(30));
+  projection.rebuild();
+  jdbc.update("DELETE FROM availability_slot WHERE provider_profile_id=?", profile);
+  jdbc.update("DELETE FROM service_offering WHERE id=?", service);
+  jdbc.update("DELETE FROM provider_profile WHERE id=?", profile);
+  assertThat(jdbc.queryForObject("SELECT count(*) FROM recommendation_projection WHERE provider_profile_id=?", Integer.class, profile)).isZero();
+ }
+
+ private int slotsInReadModel(UUID slot) {
+  return jdbc.queryForObject("SELECT count(*) FROM recommendation_slot WHERE id=?", Integer.class, slot);
  }
 }

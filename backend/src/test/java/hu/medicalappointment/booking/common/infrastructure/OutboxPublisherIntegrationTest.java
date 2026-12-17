@@ -24,7 +24,10 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = "booking.outbox.initial-delay-ms=60000")
+// A sorok és kötések csak a bekapcsolt fogyasztóhoz jönnek létre (spec 012), ezért mindkettő be van kapcsolva;
+// a figyelők viszont nem indulnak el, hogy a teszt maga olvashassa ki az üzenetet a sorból.
+@SpringBootTest(properties = {"booking.outbox.initial-delay-ms=60000", "booking.recommendations.events-enabled=true",
+    "booking.notifications.enabled=true", "spring.rabbitmq.listener.simple.auto-startup=false"})
 @Testcontainers(disabledWithoutDocker = true)
 class OutboxPublisherIntegrationTest {
  @Container static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17");

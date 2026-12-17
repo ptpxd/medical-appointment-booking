@@ -36,6 +36,7 @@ class SearchPerformanceCheck {
   registry.add("spring.datasource.password", postgres::getPassword);
  }
  @Autowired JdbcTemplate jdbc;
+ @Autowired hu.medicalappointment.booking.recommendation.infrastructure.RecommendationProjection projection;
  @Autowired ObjectMapper json;
  @LocalServerPort int port;
  @MockitoBean OutboxPublisher outbox;
@@ -56,6 +57,7 @@ class SearchPerformanceCheck {
         UUID.randomUUID(), profile, service, slot, slot);
    }
   }
+  projection.rebuild(); // az ajánlás az olvasómodellből választ
   try (HttpClient client = HttpClient.newHttpClient()) {
    measure(client, "/api/providers?q=MVP", 10, "search");
    measure(client, "/api/recommendations?serviceId=" + selectedService, 5, "recommendation");

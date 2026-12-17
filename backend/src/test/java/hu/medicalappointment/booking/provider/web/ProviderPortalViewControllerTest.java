@@ -1,7 +1,6 @@
 package hu.medicalappointment.booking.provider.web;
 
 import hu.medicalappointment.booking.location.application.SettlementDirectory;
-import hu.medicalappointment.booking.location.domain.Settlement;
 import hu.medicalappointment.booking.availability.application.ManageAvailabilityService;
 import hu.medicalappointment.booking.availability.domain.AvailabilitySlot;
 import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlotJpaRepository;
@@ -76,7 +75,8 @@ class ProviderPortalViewControllerTest {
  @Test
  void providerCanRenderProfileServicesAvailabilityAndBookings() throws Exception {
   when(services.findByProviderProfileId(profile.getId())).thenReturn(List.of());
-  when(bookings.findAll()).thenReturn(List.of());
+  when(bookings.findByProviderProfileIdInAndStartsAtGreaterThanEqual(any(), any(), any()))
+      .thenReturn(new org.springframework.data.domain.SliceImpl<>(List.of()));
 
   mvc.perform(get("/provider/profile").with(user("provider").roles("PROVIDER")))
       .andExpect(status().isOk())
@@ -111,10 +111,10 @@ class ProviderPortalViewControllerTest {
       .andExpect(status().isOk()).andExpect(content().string(containsString("/provider/availability/" + slotId + "/edit")));
  }
 
+ // A település feloldását, a cím képzését és a 25 km-es szabályt a ManageProviderProfileService végzi (ProfileLocationSaveTest);
+ // a kontroller az űrlapot adja át, és a hibát az űrlappal együtt jeleníti meg.
  @Test
  void providerCanSaveProfileWithSettlementInsteadOfCoordinates() throws Exception {
-  when(settlements.resolve("4024 Debrecen"))
-      .thenReturn(new Settlement(7, "4024", "Debrecen", "Hajdú-Bihar", 47.5333, 21.6333));
   mvc.perform(post("/provider/profile").with(user("provider").roles("PROVIDER")).with(csrf())
           .param("displayName", "Rendelő B")
           .param("description", "Bemutatkozás")
@@ -124,17 +124,54 @@ class ProviderPortalViewControllerTest {
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl("/provider/profile"))
       .andExpect(flash().attribute("successMessage", "A profil mentése sikerült."));
-  verify(profileManager).save(any(User.class), argThat(saved ->
-      saved.getDisplayName().equals("Rendelő B")
-          && saved.getLatitude().equals(47.5333) && saved.getLongitude().equals(21.6333)
-          && saved.getAddress().equals("4024 Debrecen, Kossuth utca 49. 4. emelet 14. ajtó")
-          && saved.getSettlementId().equals(7)
-          && saved.getTimeZone().equals("Europe/Budapest")));
+  verify(profileManager).saveDetails(any(User.class), org.mockito.ArgumentMatchers.eq(
+      new ManageProviderProfileService.ProfileDetails("Rendelő B", "Bemutatkozás", "info@example.test", "4024 Debrecen",
+          "Kossuth utca 49. 4. emelet 14. ajtó", null, null)));
+ }
+
+ @Test
+ void providerCanPinThePracticeOnTheMap() throws Exception {
+  mvc.perform(post("/provider/profile").with(user("provider").roles("PROVIDER")).with(csrf())
+          .param("displayName", "Rendelő B")
+          .param("settlement", "4024 Debrecen")
+          .param("streetAddress", "Kossuth utca 49.")
+          .param("latitude", "47.528901")
+          .param("longitude", "21.625402"))
+      .andExpect(status().is3xxRedirection());
+  verify(profileManager).saveDetails(any(User.class), argThat(details ->
+      details.latitude().equals(47.528901) && details.longitude().equals(21.625402)
+          && details.settlement().equals("4024 Debrecen")));
+ }
+
+ @Test
+ void pinFarFromTheSettlementIsRejectedAndNothingIsSaved() throws Exception {
+  when(profileManager.saveDetails(any(User.class), any())).thenThrow(new IllegalArgumentException(
+      "A megjelölt hely túl messze van a kiválasztott településtől (legfeljebb 25 km)."));
+  mvc.perform(post("/provider/profile").with(user("provider").roles("PROVIDER")).with(csrf())
+          .param("displayName", "Rendelő B")
+          .param("settlement", "4024 Debrecen")
+          .param("streetAddress", "Kossuth utca 49.")
+          .param("latitude", "47.4979")
+          .param("longitude", "19.0402"))
+      .andExpect(status().isOk())
+      .andExpect(view().name("provider/profile-edit"))
+      .andExpect(content().string(containsString("túl messze van a kiválasztott településtől")))
+      .andExpect(content().string(containsString("Kossuth utca 49.")));
+ }
+
+ @Test
+ void profilePageOffersTheMapPicker() throws Exception {
+  mvc.perform(get("/provider/profile").with(user("provider").roles("PROVIDER")))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("id=\"location-picker\"")))
+      .andExpect(content().string(containsString("name=\"latitude\"")))
+      .andExpect(content().string(containsString("Nincs megjelölve pontos hely")));
  }
 
  @Test
  void unknownSettlementKeepsFormWithHungarianMessage() throws Exception {
-  when(settlements.resolve("Nincsilyen")).thenThrow(new IllegalArgumentException("Ilyen település nem található: Nincsilyen"));
+  when(profileManager.saveDetails(any(User.class), any()))
+      .thenThrow(new IllegalArgumentException("Ilyen település nem található: Nincsilyen"));
   mvc.perform(post("/provider/profile").with(user("provider").roles("PROVIDER")).with(csrf())
           .param("displayName", "Rendelő B")
           .param("settlement", "Nincsilyen")
@@ -143,7 +180,6 @@ class ProviderPortalViewControllerTest {
       .andExpect(view().name("provider/profile-edit"))
       .andExpect(content().string(containsString("Ilyen település nem található")))
       .andExpect(content().string(containsString("Fő utca 1.")));
-  verify(profileManager, org.mockito.Mockito.never()).save(any(User.class), any());
  }
  @Test
  void providerPortalStorageFailureReturnsUnavailablePage() throws Exception {

@@ -92,7 +92,7 @@ class OpenApiContractTest {
   var view = new hu.medicalappointment.booking.provider.web.PublicProviderView(id, "Dr. Teszt", "Leírás", "+36 1",
       "Cím", 47.0, 19.0, new hu.medicalappointment.booking.provider.web.PublicProviderView.Rating(java.math.BigDecimal.ONE, 1),
       java.util.List.of(new hu.medicalappointment.booking.provider.web.PublicProviderView.Service(id, "Kontroll", 30, id, "Fogászat")),
-      java.util.List.of(new hu.medicalappointment.booking.provider.web.PublicProviderView.Photo(id, null, "http://x/y")), true);
+      java.util.List.of(new hu.medicalappointment.booking.provider.web.PublicProviderView.Photo(id, null, "http://x/y")), true, true);
   checkFields(contract, json, "PublicProviderView", view);
   JsonNode serialized = json.valueToTree(view);
   JsonNode schema = contract.at("/components/schemas/PublicProviderView/properties");
@@ -107,6 +107,24 @@ class OpenApiContractTest {
   checkFields(contract, json, "NearbyRecommendation",
       new hu.medicalappointment.booking.recommendation.web.RecommendationController.NearbyRecommendation(id, "Dr. Teszt",
           "Cím", id, "Kontroll", id, OffsetDateTime.now(), java.math.BigDecimal.TEN));
+ }
+
+ /** Ajánlás rendelőnként (spec 013): a csoportosított válasz és az időpont mezői egyeznek a szerződéssel. */
+ @Test
+ void groupedRecommendationSchemaMatchesSerializedView() throws Exception {
+  LoaderOptions options = new LoaderOptions();
+  options.setAllowDuplicateKeys(false);
+  ObjectMapper json = Jackson2ObjectMapperBuilder.json().build();
+  JsonNode contract;
+  try (var reader = Files.newBufferedReader(Path.of("..", "specs", "013-recommendation-provider-cards", "contracts", "nearby-providers.yaml"))) {
+   contract = json.valueToTree(new Yaml(new SafeConstructor(options)).load(reader));
+  }
+  UUID id = UUID.randomUUID();
+  var slot = new hu.medicalappointment.booking.recommendation.web.RecommendationController.RecommendedSlot(id, id, "Kontroll", OffsetDateTime.now());
+  checkFields(contract, json, "RecommendedSlot", slot);
+  checkFields(contract, json, "NearbyProviderRecommendation",
+      new hu.medicalappointment.booking.recommendation.web.RecommendationController.NearbyProviderRecommendation(id, "Dr. Teszt",
+          "Cím", java.math.BigDecimal.TEN, 5, java.util.List.of(slot)));
  }
 
  private void checkFields(JsonNode contract, ObjectMapper json, String schemaName, Object value) {

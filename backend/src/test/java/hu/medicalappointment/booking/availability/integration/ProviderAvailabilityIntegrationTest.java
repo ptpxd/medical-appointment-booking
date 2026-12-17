@@ -8,6 +8,7 @@ import hu.medicalappointment.booking.catalog.domain.ServiceOffering;
 import hu.medicalappointment.booking.catalog.infrastructure.ServiceCategoryJpaRepository;
 import hu.medicalappointment.booking.identity.infrastructure.UserJpaRepository;
 import hu.medicalappointment.booking.provider.application.ManageProviderProfileService;
+import hu.medicalappointment.booking.recommendation.infrastructure.RecommendationProjection;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -61,6 +62,7 @@ class ProviderAvailabilityIntegrationTest {
  @Autowired UserJpaRepository users;
  @Autowired CreateBookingService bookingService;
  @MockitoBean OutboxPublisher outboxPublisher;
+ @Autowired RecommendationProjection projection;
 
  @Test
  void checksTimeDurationAndOverlapsAcrossServicesIncludingBookedSlots() {
@@ -155,6 +157,7 @@ class ProviderAvailabilityIntegrationTest {
        .andExpect(jsonPath("$[0].localStartsAt").exists())
        .andExpect(jsonPath("$[0].localEndsAt").exists())
        .andExpect(jsonPath("$[0].status").value("OPEN"));
+   projection.rebuild(); // a JDBC-vel beszúrt időpontokról nem érkezik esemény
    mvc.perform(get("/api/recommendations").param("serviceId", service.toString())
        .param("from", start.toString()).param("to", start.plusMinutes(30).toString()))
        .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))

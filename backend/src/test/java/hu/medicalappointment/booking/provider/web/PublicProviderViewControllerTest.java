@@ -153,6 +153,45 @@ class PublicProviderViewControllerTest {
  }
 
  @Test
+ void detailShowsCalendarWithDailyCountsAndTheChosenDaysSlotsByHour() throws Exception {
+  UUID providerId = UUID.randomUUID();
+  UUID serviceId = UUID.randomUUID();
+  ProviderProfile provider = publishedProvider(providerId);
+  ServiceOffering service = new ServiceOffering(serviceId, providerId, "Kontroll", 30);
+  OffsetDateTime feb3 = OffsetDateTime.parse("2099-02-03T09:00:00+01:00");
+  OffsetDateTime feb5 = OffsetDateTime.parse("2099-02-05T14:30:00+01:00");
+  AvailabilitySlot first = new AvailabilitySlot(UUID.randomUUID(), providerId, serviceId, feb3, feb3.plusMinutes(30));
+  AvailabilitySlot second = new AvailabilitySlot(UUID.randomUUID(), providerId, serviceId, feb3.plusMinutes(30), feb3.plusMinutes(60));
+  AvailabilitySlot other = new AvailabilitySlot(UUID.randomUUID(), providerId, serviceId, feb5, feb5.plusMinutes(30));
+  when(profiles.findById(providerId)).thenReturn(java.util.Optional.of(provider));
+  when(catalog.findForPublishedProvider(providerId)).thenReturn(List.of(service));
+  when(availability.findByProviderProfileIdAndServiceIdAndStatus(providerId, serviceId, AvailabilitySlot.Status.OPEN))
+      .thenReturn(List.of(other, second, first));
+
+  String firstDay = mvc.perform(get("/providers/{providerId}", providerId))
+      .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+  org.assertj.core.api.Assertions.assertThat(firstDay)
+      .contains("2099. február")
+      .contains("aria-label=\"2099. február 3., kedd, 2 szabad időpont\"")
+      .contains("aria-current=\"date\"")
+      .contains("09:00–10:00")
+      .contains("value=\"" + first.getId() + "\"").contains("value=\"" + second.getId() + "\"")
+      .doesNotContain("value=\"" + other.getId() + "\"")
+      .contains("day=2099-02-05");
+
+  String chosenDay = mvc.perform(get("/providers/{providerId}", providerId).param("day", "2099-02-05"))
+      .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+  org.assertj.core.api.Assertions.assertThat(chosenDay)
+      .contains("Szabad időpontok: 2099. február 5., csütörtök")
+      .contains("14:00–15:00")
+      .contains("value=\"" + other.getId() + "\"")
+      .doesNotContain("value=\"" + first.getId() + "\"");
+
+  mvc.perform(get("/providers/{providerId}", providerId).param("day", "nem-datum").param("month", "x"))
+      .andExpect(status().isOk());
+ }
+
+ @Test
  void mapKeepsTextAddressAvailableWithoutCoordinates() throws Exception {
   UUID providerId = UUID.randomUUID();
   ProviderProfile provider = publishedProvider(providerId);

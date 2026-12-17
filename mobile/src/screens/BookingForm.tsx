@@ -5,6 +5,7 @@ import { Text } from 'react-native';
 import { api } from '@/api/endpoints';
 import type { AlternativeSlot, ApiError, PublicProvider } from '@/api/types';
 import { ErrorNotice } from '@/components/ErrorNotice';
+import { SlotCalendar } from '@/components/SlotCalendar';
 import { SlotPicker } from '@/components/SlotPicker';
 import { Button, Card, Checkbox, Field, Heading, Muted, Screen, Subheading, styles } from '@/components/ui';
 import { formatDateTime } from '@/domain/format';
@@ -86,7 +87,7 @@ export function BookingForm({
           {slot ? formatDateTime(slot.startsAt) : 'Ez az időpont már nem foglalható; válasszon másikat lent.'}
         </Text>
       </Card>
-      {!slot ? <SlotPicker slots={knownSlots} selectedId={slotId} onSelect={chooseSlot} /> : null}
+      {!slot ? <SlotCalendar slots={knownSlots} selectedId={slotId} onSelect={chooseSlot} /> : null}
 
       <Field
         label="Név"

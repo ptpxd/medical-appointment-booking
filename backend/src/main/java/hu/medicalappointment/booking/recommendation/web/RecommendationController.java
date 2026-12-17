@@ -49,4 +49,27 @@ public class RecommendationController {
           BigDecimal.valueOf(result.distanceKm()).setScale(1, RoundingMode.HALF_UP)))
       .toList();
  }
+
+ public record RecommendedSlot(UUID slotId, UUID serviceId, String serviceName, OffsetDateTime startsAt) {}
+
+ public record NearbyProviderRecommendation(UUID providerId, String providerName, String address, BigDecimal distanceKm,
+     int totalSlots, List<RecommendedSlot> slots) {}
+
+ /**
+  * Ugyanaz a keresés, mint a {@code /nearby}, rendelőnként csoportosítva: rendelőnként a legkorábbi legfeljebb 3
+  * időpont, a rendelők távolság szerint (spec 013). A régi, időpontonkénti {@code /nearby} változatlan marad.
+  */
+ @GetMapping("/nearby/providers")
+ public List<NearbyProviderRecommendation> nearbyProviders(@RequestParam(required = false) UUID categoryId,
+     @RequestParam(required = false) String settlement, @RequestParam(required = false) String from,
+     @RequestParam(required = false) String to) {
+  return nearby.findByProvider(categoryId, settlement, from, to, 500).stream()
+      .map(group -> new NearbyProviderRecommendation(group.provider().getId(), group.provider().getDisplayName(),
+          group.provider().getAddress(), BigDecimal.valueOf(group.distanceKm()).setScale(1, RoundingMode.HALF_UP),
+          group.totalSlots(), group.slots().stream()
+              .map(slot -> new RecommendedSlot(slot.slotId(), slot.serviceId(), slot.serviceName(),
+                  slot.startsAt().toOffsetDateTime()))
+              .toList()))
+      .toList();
+ }
 }

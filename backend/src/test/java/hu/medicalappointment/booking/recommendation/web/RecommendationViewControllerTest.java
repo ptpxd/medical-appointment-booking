@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.sql.Timestamp;
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
@@ -81,9 +81,9 @@ class RecommendationViewControllerTest {
   var candidate = new AppointmentRanker.Candidate(providerId, 47.49, 19.04, slotId,
       Timestamp.from(OffsetDateTime.now().plusDays(1).toInstant()), "Közeli időpont");
   when(catalog.findForPublishedProviders()).thenReturn(List.of(service));
-  when(recommendations.recommend(eq(serviceId), anyDouble(), anyDouble(), anyDouble(), isNull(), isNull()))
-      .thenReturn(List.of(candidate));
-  when(profiles.findById(providerId)).thenReturn(Optional.of(draft));
+  when(recommendations.match(eq(Set.of(serviceId)), anyDouble(), anyDouble(), anyDouble(), isNull(), isNull()))
+      .thenReturn(List.of(new RecommendAppointmentsService.Match(candidate, serviceId, 0.5)));
+  when(profiles.findAllById(List.of(providerId))).thenReturn(List.of(draft));
 
   mvc.perform(get("/recommendations").param("categoryId", categoryId.toString()).param("search", "1").param("settlement", "Budapest"))
       .andExpect(status().isOk())
@@ -129,7 +129,7 @@ class RecommendationViewControllerTest {
   // Téli idő (UTC+1) kezdőnap, nyári idő (UTC+2) zárónap: a zárónap teljes egészében benne van.
   OffsetDateTime from = OffsetDateTime.parse("2027-01-15T00:00:00+01:00");
   OffsetDateTime to = OffsetDateTime.parse("2027-04-11T00:00:00+02:00");
-  when(recommendations.recommend(serviceId, 47.1, 19.2, 25, from, to)).thenReturn(List.of());
+  when(recommendations.match(Set.of(serviceId), 47.1, 19.2, 25, from, to)).thenReturn(List.of());
 
   mvc.perform(get("/recommendations").param("categoryId", categoryId.toString()).param("search", "1").param("settlement", "Budapest")
       .param("settlement", "Budapest").param("radiusKm", "25")
@@ -137,7 +137,7 @@ class RecommendationViewControllerTest {
       .andExpect(status().isOk())
       .andExpect(content().string(containsString("value=\"2027-01-15\"")))
       .andExpect(content().string(containsString("Most nincs megfelelő ajánlat")));
-  verify(recommendations).recommend(serviceId, 47.1, 19.2, 25, from, to);
+  verify(recommendations).match(Set.of(serviceId), 47.1, 19.2, 25, from, to);
  }
 
  @Test

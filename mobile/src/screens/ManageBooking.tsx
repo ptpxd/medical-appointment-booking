@@ -5,7 +5,8 @@ import { Text } from 'react-native';
 import { api } from '@/api/endpoints';
 import type { ApiError, GuestBooking } from '@/api/types';
 import { ErrorNotice } from '@/components/ErrorNotice';
-import { type SlotOption, SlotPicker } from '@/components/SlotPicker';
+import { SlotCalendar } from '@/components/SlotCalendar';
+import type { SlotOption } from '@/components/SlotPicker';
 import { Button, Card, Heading, Loading, Muted, Notice, Screen, Subheading, styles } from '@/components/ui';
 import { formatDateTime, parseInstant } from '@/domain/format';
 import { asApiError, useAsync } from '@/hooks/useAsync';
@@ -97,7 +98,7 @@ export function ManageBooking({ initial, token, justConfirmed }: { initial: Gues
           {options.loading ? <Loading label="Szabad időpontok betöltése…" /> : null}
           {options.error ? <ErrorNotice error={options.error} onRetry={options.reload} /> : null}
           {options.data ? (
-            <SlotPicker
+            <SlotCalendar
               slots={slotOptions}
               selectedId={selected?.id}
               onSelect={setSelected}

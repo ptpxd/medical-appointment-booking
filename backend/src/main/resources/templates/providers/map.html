@@ -15,7 +15,8 @@
   <h1 th:text="${provider.displayName}">Szolgáltató</h1>
   <address th:text="${provider.address}">Szöveges cím</address>
   <div id="provider-map" role="img" aria-label="Szolgáltató térképe"
-       th:attr="data-latitude=${provider.latitude},data-longitude=${provider.longitude},data-address=${provider.address}"></div>
+       th:attr="data-latitude=${provider.latitude},data-longitude=${provider.longitude},data-address=${provider.address},data-precise=${provider.locationPrecise}"></div>
+  <p class="notice" th:if="${hasCoordinates and !provider.locationPrecise}">A rendelő pontos helye nincs megjelölve; a térkép a település környékét mutatja. A pontos cím fent olvasható.</p>
   <p id="provider-map-error" role="status" hidden></p>
   <p class="muted" th:if="${!hasCoordinates}">Ennél a rendelőnél még nincs megadva a település, ezért a helyszín térképen nem jeleníthető meg; a cím fent olvasható.</p>
   <p><a th:href="@{/providers/{id}(id=${provider.id})}">Vissza a szolgáltató adataihoz</a></p>

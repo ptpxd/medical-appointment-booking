@@ -16,10 +16,11 @@ import java.util.UUID;
  * Egy közzétett szakember nyilvános adatai a gépi felületen. Szándékosan nem az entitás: belső mezők
  * (állapot, időzóna, fiók- és településazonosító) nem kerülhetnek a válaszba. A {@code bookingEnabled} azt mondja meg,
  * hogy az online (e-mailes) foglalás és véleményírás be van-e kapcsolva; kikapcsolva az időpontok csak tájékoztatók.
+ * A {@code locationPrecise} hamis, ha a koordináta csak a település középpontja (a szolgáltató nem jelölte meg a helyet).
  */
 public record PublicProviderView(UUID id, String name, String description, String publicContact, String address,
     Double latitude, Double longitude, Rating rating, List<Service> services, List<Photo> photos,
-    boolean bookingEnabled) {
+    boolean bookingEnabled, boolean locationPrecise) {
 
  public record Rating(BigDecimal average, long total) {}
 
@@ -47,6 +48,6 @@ public record PublicProviderView(UUID id, String name, String description, Strin
       : new Rating(BigDecimal.valueOf(rating.average()).setScale(1, RoundingMode.HALF_UP), rating.total());
   return new PublicProviderView(profile.getId(), profile.getDisplayName(), profile.getDescription(),
       profile.getPublicContact(), profile.getAddress(), profile.getLatitude(), profile.getLongitude(), ratingView,
-      services, photoViews, bookingEnabled);
+      services, photoViews, bookingEnabled, profile.isLocationPrecise());
  }
 }

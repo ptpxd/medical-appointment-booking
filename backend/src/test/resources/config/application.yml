@@ -1,0 +1,9 @@
+# Minden teszt közös beállítása (a Spring a classpath:/config/ alatti fájlt a gyökérbeli application.yml után,
+# nagyobb elsőbbséggel tölti be). A tesztek ne fogyasszanak egy helyben futó fejlesztői RabbitMQ-ból, és az
+# ajánlási vetület ne épüljön újra ütemezetten a tesztadatok alatt: a vetületet igénylő tesztek maguk hívják a
+# rebuild()-et, vagy a szolgáltatói műveleteken keresztül frissítik.
+booking:
+  recommendations:
+    events-enabled: false
+    initial-delay-ms: 3600000
+    rebuild-delay-ms: 3600000

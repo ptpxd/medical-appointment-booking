@@ -1,34 +1,13 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { MONTHS, monthGrid, shiftMonth as shift, WEEKDAYS_SHORT as WEEKDAYS, type YearMonth } from '@/domain/calendar';
 import { toIsoDate } from '@/domain/format';
 
 import { colors, spacing } from './theme';
 import { Button, styles as ui } from './ui';
 
-const MONTHS = [
-  'január', 'február', 'március', 'április', 'május', 'június',
-  'július', 'augusztus', 'szeptember', 'október', 'november', 'december',
-];
-const WEEKDAYS = ['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'];
-
-interface YearMonth {
-  year: number;
-  month: number; // 1–12
-}
-
-/** A hónap napjai hétfői hétkezdéssel; a hónap előtti üres helyek `null`-ok. */
-export function monthGrid({ year, month }: YearMonth): (number | null)[] {
-  const first = new Date(Date.UTC(year, month - 1, 1)).getUTCDay(); // 0 = vasárnap
-  const leading = (first + 6) % 7;
-  const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  return [...Array(leading).fill(null), ...Array.from({ length: days }, (_, index) => index + 1)];
-}
-
-function shift({ year, month }: YearMonth, delta: number): YearMonth {
-  const index = year * 12 + (month - 1) + delta;
-  return { year: Math.floor(index / 12), month: (index % 12) + 1 };
-}
+export { monthGrid };
 
 /**
  * Naptári dátumválasztó óra nélkül (`yyyy-MM-dd`), minden platformon azonos. Az üres érték „nincs megadva”.

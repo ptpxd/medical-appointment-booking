@@ -7,7 +7,7 @@ import hu.medicalappointment.booking.catalog.infrastructure.ServiceCategoryJpaRe
 import hu.medicalappointment.booking.provider.application.ManageProviderPhotos;
 import hu.medicalappointment.booking.provider.domain.ProviderProfile;
 import hu.medicalappointment.booking.provider.infrastructure.ProviderProfileJpaRepository;
-import hu.medicalappointment.booking.recommendation.domain.AppointmentRanker;
+import hu.medicalappointment.booking.location.domain.GeoDistance;
 import hu.medicalappointment.booking.review.application.ReviewService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -73,7 +73,7 @@ public class PublicProviderController {
       .filter(card -> categoryId == null || card.services().stream()
           .anyMatch(offering -> categoryId.equals(offering.getCategoryId())))
       .filter(card -> latitude == null || (card.provider().getLatitude() != null && card.provider().getLongitude() != null
-          && AppointmentRanker.distanceKm(latitude, longitude, card.provider().getLatitude(),
+          && GeoDistance.km(latitude, longitude, card.provider().getLatitude(),
               card.provider().getLongitude()) <= radius))
       .toList();
   Map<UUID, String> categoryNames = categoryNames(cards.stream().flatMap(card -> card.services().stream()).toList());

@@ -29,16 +29,29 @@
     <input id="to" name="to" type="date" th:value="${to}">
     <p class="meta">Üresen hagyva a következő egy év időpontjai közül ajánlunk.</p>
     <input type="hidden" name="search" value="1">
-    <p class="meta">A találatok a választott településtől mért távolság, majd az időpont szerint rendeződnek.</p>
+    <p class="meta">Rendelőnként a legkorábbi 3 szabad időpontot mutatjuk; a rendelők a választott településtől mért távolság szerint rendeződnek.</p>
     <div class="form-actions"><button type="submit">Ajánlások megtekintése</button></div>
   </form>
-  <section class="card-grid" th:if="${recommendations != null and !#lists.isEmpty(recommendations)}" aria-label="Ajánlott lehetőségek">
-    <article class="card" th:each="item : ${recommendations}">
-      <h2><a th:href="@{/providers/{id}(id=${item.provider.id},serviceId=${item.serviceId})}" th:text="${item.provider.displayName}">Szakember</a></h2>
-      <p th:text="${item.serviceName}">Ellátás</p>
-      <address th:text="${item.provider.address}">Cím</address>
-      <p th:text="${#temporals.format(item.startsAt, 'yyyy. MM. dd. HH:mm') + (item.provider.timeZone == 'Europe/Budapest' ? '' : ' (' + item.provider.timeZone + ')')}">Időpont</p>
-      <p class="meta" th:text="${item.reason}">Ajánlás oka</p>
+  <section class="card-grid" th:if="${recommendations != null and !#lists.isEmpty(recommendations)}" aria-label="Ajánlott rendelők">
+    <article class="card" th:each="group : ${recommendations}" th:with="first=${group.slots[0]}">
+      <h2><a th:href="@{/providers/{id}(id=${group.provider.id},serviceId=${first.serviceId})}" th:text="${group.provider.displayName}">Szakember</a></h2>
+      <address th:text="${group.provider.address}">Cím</address>
+      <p class="meta" th:text="${'Távolság: ' + #numbers.formatDecimal(group.distanceKm, 1, 1, 'COMMA') + ' km' + (group.provider.timeZone == 'Europe/Budapest' ? '' : ' · időzóna: ' + group.provider.timeZone)}">Távolság</p>
+      <p>Legkorábbi szabad időpontok:</p>
+      <ul class="slot-links">
+        <li th:each="slot : ${group.slots}">
+          <a class="slot-link"
+             th:href="@{/providers/{id}(id=${group.provider.id},serviceId=${slot.serviceId},day=${#temporals.format(slot.startsAt, 'yyyy-MM-dd')},slotId=${slot.slotId})}"
+             th:attr="aria-label=${#temporals.format(slot.startsAt, 'yyyy. MM. dd. HH:mm') + ', ' + slot.serviceName + ' – időpont kiválasztása'}">
+            <span th:text="${#temporals.format(slot.startsAt, 'yyyy. MM. dd. HH:mm')}">2027. 03. 01. 08:00</span>
+            <small th:text="${slot.serviceName}">Ellátás</small>
+          </a>
+        </li>
+      </ul>
+      <p th:if="${group.totalSlots > #lists.size(group.slots)}">
+        <a th:href="@{/providers/{id}(id=${group.provider.id},serviceId=${first.serviceId})}"
+           th:text="${'Összes időpont (' + group.totalSlots + ')'}">Összes időpont</a>
+      </p>
     </article>
   </section>
   <section class="empty-state" th:if="${searched and (recommendations == null or #lists.isEmpty(recommendations)) and errorMessage == null}">

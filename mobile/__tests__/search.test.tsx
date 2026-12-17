@@ -36,7 +36,7 @@ describe('SearchScreen', () => {
     searchProviders.mockResolvedValue([
       {
         id: 'p1', name: 'Dr. Teszt', description: null, publicContact: null, address: 'Debrecen', latitude: null,
-        longitude: null, rating: { average: 4.5, total: 2 }, photos: [], bookingEnabled: true,
+        longitude: null, rating: { average: 4.5, total: 2 }, photos: [], bookingEnabled: true, locationPrecise: false,
         services: [{ id: 's1', name: 'Kontroll', durationMinutes: 30, categoryId: 'c1', categoryName: 'Fogászat' }],
       },
     ]);

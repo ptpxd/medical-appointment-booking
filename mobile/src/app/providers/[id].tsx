@@ -6,11 +6,11 @@ import { api } from '@/api/endpoints';
 import type { PublicProvider } from '@/api/types';
 import { ErrorNotice } from '@/components/ErrorNotice';
 import { RatingSummary } from '@/components/RatingStars';
-import { SlotPicker } from '@/components/SlotPicker';
+import { SlotCalendar } from '@/components/SlotCalendar';
 import { spacing } from '@/components/theme';
 import { Button, Card, ChoiceList, Heading, Loading, Muted, Notice, Screen, Subheading, styles as ui } from '@/components/ui';
-import { formatDateTime, formatDay } from '@/domain/format';
-import { mapUrl } from '@/domain/map';
+import { formatDay } from '@/domain/format';
+import { providerMapLink } from '@/domain/map';
 import { useAsync } from '@/hooks/useAsync';
 
 /** Szakember adatlapja: adatok, térképhivatkozás, fotók, szolgáltatások, szabad időpontok, vélemények. */
@@ -36,6 +36,7 @@ function ProviderDetail({ provider, initialServiceId }: { provider: PublicProvid
   );
   const slots = useAsync(() => api.availability(provider.id, serviceId!), [provider.id, serviceId], !!serviceId);
   const reviews = useAsync(() => api.reviews(provider.id), [provider.id]);
+  const mapLink = providerMapLink(provider);
 
   return (
     <Screen>
@@ -45,12 +46,12 @@ function ProviderDetail({ provider, initialServiceId }: { provider: PublicProvid
       <Card>
         {provider.address ? <Text style={ui.text}>{provider.address}</Text> : <Muted>A cím nincs megadva.</Muted>}
         {provider.publicContact ? <Text style={ui.text}>Elérhetőség: {provider.publicContact}</Text> : null}
-        {provider.latitude !== null && provider.longitude !== null ? (
+        {mapLink ? (
           <Button
-            label="Megnyitás térképen"
+            label={mapLink.label}
             variant="secondary"
-            accessibilityHint="Az OpenStreetMap térképet nyitja meg"
-            onPress={() => Linking.openURL(mapUrl(provider.latitude!, provider.longitude!))}
+            accessibilityHint={mapLink.hint}
+            onPress={() => Linking.openURL(mapLink.url)}
           />
         ) : null}
       </Card>
@@ -91,18 +92,15 @@ function ProviderDetail({ provider, initialServiceId }: { provider: PublicProvid
         <Notice tone="info">{BOOKING_OFF}</Notice>
       ) : null}
       {slots.data && serviceId && !provider.bookingEnabled ? (
-        slots.data.length === 0 ? (
-          <Muted>Ehhez a szolgáltatáshoz jelenleg nincs szabad jövőbeli időpont.</Muted>
-        ) : (
-          slots.data.map((slot) => (
-            <Text key={slot.id} style={ui.text}>
-              {formatDateTime(slot.localStartsAt)}
-            </Text>
-          ))
-        )
+        <SlotCalendar
+          key={serviceId}
+          readOnly
+          slots={slots.data.map((slot) => ({ id: slot.id, startsAt: slot.localStartsAt }))}
+        />
       ) : null}
       {slots.data && serviceId && provider.bookingEnabled ? (
-        <SlotPicker
+        <SlotCalendar
+          key={serviceId}
           slots={slots.data.map((slot) => ({ id: slot.id, startsAt: slot.localStartsAt }))}
           onSelect={(slot) =>
             router.push({ pathname: '/book', params: { providerId: provider.id, serviceId, slotId: slot.id } })

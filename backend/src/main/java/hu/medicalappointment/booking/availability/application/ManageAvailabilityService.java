@@ -5,7 +5,9 @@ import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlo
 import hu.medicalappointment.booking.catalog.domain.ServiceOffering;
 import hu.medicalappointment.booking.catalog.infrastructure.ServiceOfferingJpaRepository;
 import hu.medicalappointment.booking.provider.infrastructure.ProviderProfileJpaRepository;
+import hu.medicalappointment.booking.common.application.ProviderOfferChanged;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,10 +22,11 @@ public class ManageAvailabilityService {
  private final AvailabilitySlotJpaRepository slots;
  private final ServiceOfferingJpaRepository services;
  private final ProviderProfileJpaRepository profiles;
+ private final ApplicationEventPublisher events;
 
  public ManageAvailabilityService(AvailabilitySlotJpaRepository slots, ServiceOfferingJpaRepository services,
-     ProviderProfileJpaRepository profiles) {
-  this.slots = slots; this.services = services; this.profiles = profiles;
+     ProviderProfileJpaRepository profiles, ApplicationEventPublisher events) {
+  this.slots = slots; this.services = services; this.profiles = profiles; this.events = events;
  }
 
  @Transactional
@@ -39,7 +42,9 @@ public class ManageAvailabilityService {
   if (slots.overlaps(profileId, List.of(AvailabilitySlot.Status.OPEN, AvailabilitySlot.Status.BOOKED), from, to)) {
    throw new ConflictException("Az időpont átfed egy meglévő időponttal.");
   }
-  return slots.save(new AvailabilitySlot(UUID.randomUUID(), profileId, serviceId, from, to));
+  var slot = slots.save(new AvailabilitySlot(UUID.randomUUID(), profileId, serviceId, from, to));
+  events.publishEvent(new ProviderOfferChanged(profileId));
+  return slot;
  }
 
  @Transactional
@@ -58,6 +63,7 @@ public class ManageAvailabilityService {
    throw new ConflictException("Az időpont átfed egy meglévő időponttal.");
   }
   slot.reschedule(from, to);
+  events.publishEvent(new ProviderOfferChanged(profileId));
  }
 
  private void validateTime(ServiceOffering service, OffsetDateTime from, OffsetDateTime to) {
@@ -75,6 +81,7 @@ public class ManageAvailabilityService {
   if (!Objects.equals(slot.getProviderProfileId(), profileId)) throw new SecurityException("Foreign slot");
   if (slot.getStatus() == AvailabilitySlot.Status.BOOKED) throw new ConflictException("Foglalt időpont közvetlenül nem zárható le; előbb mondja le a foglalást.");
   slot.setStatus(AvailabilitySlot.Status.CLOSED);
+  events.publishEvent(new ProviderOfferChanged(profileId));
  }
 
  public static class ConflictException extends RuntimeException {

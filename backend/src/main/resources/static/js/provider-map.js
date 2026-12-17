@@ -1,5 +1,6 @@
 (function () {
-  window.renderProviderMap = function (elementId, latitude, longitude, address) {
+  // `precise === false`: a koordináta csak a település középpontja, ezért jelölő helyett a környéket mutatjuk (spec 011).
+  window.renderProviderMap = function (elementId, latitude, longitude, address, precise) {
     var element = document.getElementById(elementId);
     if (!element) return;
 
@@ -15,7 +16,8 @@
       return;
     }
 
-    var map = L.map(elementId).setView([latitude, longitude], 14);
+    var approximate = precise === false;
+    var map = L.map(elementId).setView([latitude, longitude], approximate ? 13 : 17);
     var error = document.getElementById(elementId + '-error');
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors'
@@ -27,7 +29,11 @@
     }).addTo(map);
     var popup = document.createElement('span');
     popup.textContent = address || '';
-    L.marker([latitude, longitude]).addTo(map).bindPopup(popup);
+    if (approximate) {
+      L.circle([latitude, longitude], { radius: 1500 }).addTo(map).bindPopup(popup);
+    } else {
+      L.marker([latitude, longitude]).addTo(map).bindPopup(popup);
+    }
   };
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -35,6 +41,7 @@
     if (!element) return;
     var latitude = element.dataset.latitude === undefined ? NaN : Number(element.dataset.latitude);
     var longitude = element.dataset.longitude === undefined ? NaN : Number(element.dataset.longitude);
-    window.renderProviderMap('provider-map', latitude, longitude, element.dataset.address || '');
+    window.renderProviderMap('provider-map', latitude, longitude, element.dataset.address || '',
+      element.dataset.precise !== 'false');
   });
 })();

@@ -27,6 +27,8 @@ public class ProviderBookingController {
  private final ProviderProfileJpaRepository profiles;
  private final UserJpaRepository users;
  private final CancelProviderBookingService cancellation;
+ private static final OffsetDateTime EARLIEST = OffsetDateTime.parse("1970-01-01T00:00:00Z");
+ private static final OffsetDateTime LATEST = OffsetDateTime.parse("9999-12-31T00:00:00Z");
 
  public ProviderBookingController(BookingJpaRepository bookings, ProviderProfileJpaRepository profiles,
      UserJpaRepository users, CancelProviderBookingService cancellation) {
@@ -39,9 +41,10 @@ public class ProviderBookingController {
   if (from != null && to != null && !from.isBefore(to)) throw new IllegalArgumentException("from must precede to");
   var owner = users.findByEmail(principal.getName()).orElseThrow();
   var ids = profiles.findByOwnerUserId(owner.getId()).stream().map(p -> p.getId()).toList();
-  return bookings.findAll().stream().filter(b -> ids.contains(b.getProviderProfileId()))
-      .filter(b -> from == null || !b.getStartsAt().isBefore(from))
-      .filter(b -> to == null || !b.getEndsAt().isAfter(to)).toList();
+  if (ids.isEmpty()) return List.of();
+  // Hiányzó határ: a teljes időtartomány (a szűrés és a rendezés az adatbázisban történik).
+  return bookings.findByProviderProfileIdInAndStartsAtGreaterThanEqualAndEndsAtLessThanEqualOrderByStartsAtAscIdAsc(ids,
+      from == null ? EARLIEST : from, to == null ? LATEST : to);
  }
 
  record CancelInput(String reasonCode) {}

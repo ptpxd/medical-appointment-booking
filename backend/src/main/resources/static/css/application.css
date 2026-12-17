@@ -86,6 +86,11 @@ textarea { min-height: 7rem; resize: vertical; }
 .site-footer { border-top: 1px solid var(--line); padding: 1.25rem; color: var(--muted); text-align: center; }
 .site-footer p { margin: 0 auto; font-size: .9rem; }
 #provider-map { min-height: 22rem; border: 1px solid var(--line); border-radius: .35rem; }
+.location-picker { border: 1px solid var(--line); border-radius: .35rem; padding: 1rem; display: grid; gap: .6rem; }
+.location-picker legend { font-weight: 600; padding: 0 .25rem; }
+.location-picker-map { min-height: 20rem; border: 1px solid var(--line); border-radius: .35rem; cursor: crosshair; }
+button.button-secondary { background: var(--paper); color: var(--accent-dark); justify-self: start; }
+button.button-secondary:hover { background: var(--paper); color: #0b433e; }
 .slot-list { display: grid; gap: .75rem; margin: 1rem 0; }
 .slot-option { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem; border: 1px solid var(--line); border-radius: .35rem; background: var(--paper); }
 .slot-option p { margin: 0; }
@@ -103,8 +108,29 @@ textarea { min-height: 7rem; resize: vertical; }
 }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 fieldset.slot-list { border: 0; padding: 0; }
+.slot-calendar { margin: 1rem 0; }
+.calendar-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.calendar-header h4 { margin: 0; text-transform: capitalize; }
+.calendar-nav { min-width: 9rem; }
+.calendar-header .calendar-nav:last-child { text-align: right; }
+.calendar-grid { width: 100%; border-collapse: separate; border-spacing: .3rem; table-layout: fixed; }
+.calendar-grid th { font-size: .85rem; color: var(--muted, #5b6770); font-weight: 600; }
+.calendar-grid td { height: 3.6rem; padding: 0; text-align: center; vertical-align: middle; border-radius: .35rem; }
+.calendar-grid td.full { color: #9aa3a8; background: transparent; }
+.calendar-grid td.free, .calendar-grid td.selected { border: 1px solid var(--line); background: var(--paper); }
+.calendar-grid td.selected { border-color: var(--accent); background: var(--accent); }
+.calendar-grid td a { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-decoration: none; color: inherit; }
+.calendar-grid td.selected a { color: white; }
+.calendar-grid .day-number { font-weight: 650; }
+.calendar-grid .day-count { font-size: .75rem; }
+.hour-group { display: grid; gap: .4rem; }
+.hour-label { margin: .4rem 0 0; font-weight: 600; }
+.hour-slots { display: flex; flex-wrap: wrap; gap: .5rem; }
+.hour-slots .slot-option { padding: .5rem .8rem; }
+@media (max-width: 520px) { .calendar-grid .day-count { font-size: .65rem; } .calendar-nav { min-width: 0; } }
 fieldset.slot-list legend { font-weight: 600; margin-bottom: .5rem; }
-label.slot-option { justify-content: flex-start; cursor: pointer; }
+label.slot-option { flex-direction: row; align-items: center; justify-content: flex-start; gap: .5rem; cursor: pointer; white-space: nowrap; }
+label.slot-option input[type="radio"] { width: auto; min-height: 0; margin: 0; padding: 0; flex: none; }
 label.slot-option:has(input:checked) { border-color: currentColor; }
 label.checkbox { display: flex; gap: .6rem; align-items: flex-start; font-weight: normal; }
 label.checkbox input { width: auto; margin-top: .25rem; }
@@ -121,3 +147,13 @@ fieldset.rating-input input { width: auto; }
 .photo-gallery figcaption { font-size: .9rem; margin-top: .3rem; }
 .photo-actions { display: flex; gap: .4rem; margin-top: .4rem; }
 .photo-actions form { margin: 0; }
+/* Szolgáltatói foglaláslista: nézetváltó és lapozó (spec 012) */
+.booking-views, .pager { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: .5rem 0 1rem; }
+.booking-views a[aria-current="page"] { font-weight: 700; text-decoration: none; border-bottom: 2px solid currentColor; }
+
+/* Ajánlás: rendelőnként a legkorábbi időpontok gombként (spec 013) */
+.slot-links { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .75rem; padding: 0; list-style: none; }
+.slot-link { display: flex; flex-direction: column; padding: .5rem .75rem; border: 1px solid var(--accent); border-radius: .35rem; background: var(--paper); color: var(--accent-dark); font-weight: 700; text-decoration: none; line-height: 1.25; }
+.slot-link small { color: var(--muted, #5b6770); font-weight: 400; font-size: .8rem; }
+.slot-link:hover, .slot-link:focus-visible { background: var(--accent); color: white; }
+.slot-link:hover small, .slot-link:focus-visible small { color: white; }

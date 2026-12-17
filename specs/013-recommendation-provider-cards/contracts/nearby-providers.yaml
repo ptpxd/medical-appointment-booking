@@ -1,0 +1,50 @@
+openapi: 3.1.0
+info:
+  title: Ajánlás rendelőnként (spec 013)
+  version: 1.0.0
+paths:
+  /api/recommendations/nearby/providers:
+    get:
+      summary: Ajánlott rendelők a legközelebbi legfeljebb 3 szabad időponttal
+      description: >
+        Bemenet és hibák azonosak a /api/recommendations/nearby végpontéval. Sorrend: távolság, a rendelő legkorábbi
+        időpontja, rendelőazonosító. Nyilvános, munkamenet nélküli.
+      parameters:
+        - { name: categoryId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: settlement, in: query, required: true, schema: { type: string } }
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Rendelőnként egy elem
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/NearbyProviderRecommendation' }
+        '400':
+          description: Hibás bemenet (application/problem+json, urn:idopontfoglalo:problem:validation, mezőnkénti hibák)
+components:
+  schemas:
+    NearbyProviderRecommendation:
+      type: object
+      required: [providerId, providerName, address, distanceKm, totalSlots, slots]
+      properties:
+        providerId: { type: string, format: uuid }
+        providerName: { type: string }
+        address: { type: [string, 'null'] }
+        distanceKm: { type: number, description: 'Légvonalban, egy tizedesre kerekítve' }
+        totalSlots: { type: integer, minimum: 1, description: 'A feltételeknek megfelelő összes szabad időpont' }
+        slots:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: { $ref: '#/components/schemas/RecommendedSlot' }
+    RecommendedSlot:
+      type: object
+      required: [slotId, serviceId, serviceName, startsAt]
+      properties:
+        slotId: { type: string, format: uuid }
+        serviceId: { type: string, format: uuid }
+        serviceName: { type: string }
+        startsAt: { type: string, format: date-time }

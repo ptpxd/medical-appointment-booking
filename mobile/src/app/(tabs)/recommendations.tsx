@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { api } from '@/api/endpoints';
-import type { ApiError, NearbyRecommendation } from '@/api/types';
+import type { ApiError, NearbyProviderRecommendation } from '@/api/types';
 import { CalendarPicker } from '@/components/CalendarPicker';
 import { ErrorNotice } from '@/components/ErrorNotice';
 import { SettlementInput } from '@/components/SettlementInput';
@@ -12,8 +12,8 @@ import { formatDateTime, formatDecimal } from '@/domain/format';
 import { asApiError, useAsync } from '@/hooks/useAsync';
 
 /**
- * Ajánlott időpontok kategória, kiinduló település és (opcionális) naptári időszak szerint, a távolság, majd az
- * időpont sorrendjében – ugyanaz a logika, mint a weboldalon.
+ * Ajánlott rendelők kategória, kiinduló település és (opcionális) naptári időszak szerint: rendelőnként a legkorábbi
+ * legfeljebb 3 szabad időpont, a rendelők távolság szerint – ugyanaz a logika, mint a weboldalon (spec 013).
  */
 export default function RecommendationsScreen() {
   const categories = useAsync(() => api.categories(), []);
@@ -21,7 +21,7 @@ export default function RecommendationsScreen() {
   const [settlement, setSettlement] = useState('');
   const [from, setFrom] = useState<string>();
   const [to, setTo] = useState<string>();
-  const [results, setResults] = useState<NearbyRecommendation[]>();
+  const [results, setResults] = useState<NearbyProviderRecommendation[]>();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<ApiError>();
   const [busy, setBusy] = useState(false);
@@ -31,7 +31,7 @@ export default function RecommendationsScreen() {
     setError(undefined);
     setFieldErrors({});
     try {
-      setResults(await api.nearbyRecommendations({ categoryId, settlement: settlement.trim(), from, to }));
+      setResults(await api.nearbyProviderRecommendations({ categoryId, settlement: settlement.trim(), from, to }));
     } catch (failure) {
       const apiError = asApiError(failure);
       setResults(undefined);
@@ -45,7 +45,7 @@ export default function RecommendationsScreen() {
   return (
     <Screen>
       <Heading>Ajánlott időpontok</Heading>
-      <Muted>A közeli szakemberek legkorábbi szabad időpontjai a választott településtől mért távolság szerint.</Muted>
+      <Muted>A közeli rendelők legkorábbi 3 szabad időpontja, a választott településtől mért távolság szerint.</Muted>
       {categories.error ? <ErrorNotice error={categories.error} onRetry={categories.reload} /> : null}
       {categories.data ? (
         categories.data.length === 0 ? (
@@ -69,25 +69,44 @@ export default function RecommendationsScreen() {
         <Muted>Most nincs megfelelő ajánlat. Próbáljon másik kategóriát, települést vagy időszakot.</Muted>
       ) : null}
       {results?.map((result) => (
-        <Pressable
-          key={result.slotId}
-          accessibilityRole="button"
-          accessibilityLabel={`${result.providerName}, ${formatDateTime(result.startsAt)} foglalása`}
-          onPress={() =>
-            router.push({
-              pathname: '/book',
-              params: { providerId: result.providerId, serviceId: result.serviceId, slotId: result.slotId },
-            })
-          }
-          style={({ pressed }) => pressed && styles.pressed}>
-          <Card>
+        <Card key={result.providerId}>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={`${result.providerName} adatlapja`}
+            onPress={() => router.push({ pathname: '/providers/[id]', params: { id: result.providerId } })}
+            style={({ pressed }) => pressed && styles.pressed}>
             <Text style={styles.subheading}>{result.providerName}</Text>
-            {result.address ? <Text style={styles.text}>{result.address}</Text> : null}
-            <Text style={styles.text}>{result.serviceName}</Text>
-            <Text style={styles.text}>{formatDateTime(result.startsAt)}</Text>
-            <Muted>{`${formatDecimal(result.distanceKm)} km`}</Muted>
-          </Card>
-        </Pressable>
+          </Pressable>
+          {result.address ? <Text style={styles.text}>{result.address}</Text> : null}
+          <Muted>{`Távolság: ${formatDecimal(result.distanceKm)} km`}</Muted>
+          <Text style={styles.text}>Legkorábbi szabad időpontok:</Text>
+          <View style={styles.chips}>
+            {result.slots.map((slot) => (
+              <Pressable
+                key={slot.slotId}
+                accessibilityRole="button"
+                accessibilityLabel={`${formatDateTime(slot.startsAt)}, ${slot.serviceName} foglalása`}
+                onPress={() =>
+                  router.push({
+                    pathname: '/book',
+                    params: { providerId: result.providerId, serviceId: slot.serviceId, slotId: slot.slotId },
+                  })
+                }
+                style={({ pressed }) => [styles.chip, pressed && styles.pressed]}>
+                <Text style={styles.chipTextSelected}>{formatDateTime(slot.startsAt)}</Text>
+                <Muted>{slot.serviceName}</Muted>
+              </Pressable>
+            ))}
+          </View>
+          {result.totalSlots > result.slots.length ? (
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => router.push({ pathname: '/providers/[id]', params: { id: result.providerId } })}
+              style={({ pressed }) => pressed && styles.pressed}>
+              <Text style={styles.chipTextSelected}>{`Összes időpont (${result.totalSlots})`}</Text>
+            </Pressable>
+          ) : null}
+        </Card>
       ))}
     </Screen>
   );

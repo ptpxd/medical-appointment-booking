@@ -5,7 +5,7 @@ import type {
   ConfirmedBooking,
   ConfirmedReview,
   GuestBooking,
-  NearbyRecommendation,
+  NearbyProviderRecommendation,
   PublicCategory,
   PublicProvider,
   ReviewList,
@@ -39,8 +39,8 @@ export const api = {
 
   settlements: (q: string) => request<SettlementSuggestion[]>('/api/settlements', { query: { q } }),
 
-  nearbyRecommendations: (query: { categoryId?: string; settlement: string; from?: string; to?: string }) =>
-    request<NearbyRecommendation[]>('/api/recommendations/nearby', { query }),
+  nearbyProviderRecommendations: (query: { categoryId?: string; settlement: string; from?: string; to?: string }) =>
+    request<NearbyProviderRecommendation[]>('/api/recommendations/nearby/providers', { query }),
 
   requestBooking: (
     booking: { availabilitySlotId: string; guestName: string; guestEmail: string; privacyAccepted: boolean },

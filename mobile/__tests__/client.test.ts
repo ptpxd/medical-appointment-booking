@@ -67,8 +67,8 @@ describe('api client', () => {
 
   it('builds query strings without empty parameters', async () => {
     fetchMock.mockReturnValue(respond(200, []));
-    await api.nearbyRecommendations({ categoryId: 'c', settlement: '4024 Debrecen', from: undefined, to: '' });
-    expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/recommendations\/nearby\?categoryId=c&settlement=4024%20Debrecen$/);
+    await api.nearbyProviderRecommendations({ categoryId: 'c', settlement: '4024 Debrecen', from: undefined, to: '' });
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/recommendations\/nearby\/providers\?categoryId=c&settlement=4024%20Debrecen$/);
   });
 
   it('accepts empty 202 bodies', async () => {

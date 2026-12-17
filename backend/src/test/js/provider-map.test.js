@@ -16,18 +16,21 @@ function setup(withLeaflet = true) {
   };
   let popup;
   let tileError;
+  const drawn = [];
+  let zoom;
   const leaflet = {
-    map: () => ({ setView() { return this; } }),
+    map: () => ({ setView(center, level) { zoom = level; return this; } }),
     tileLayer: () => ({
       on(event, handler) { if (event === 'tileerror') tileError = handler; return this; },
       addTo() { return this; }
     }),
-    marker: () => ({ addTo() { return this; }, bindPopup(content) { popup = content; } })
+    marker: () => { drawn.push('marker'); return { addTo() { return this; }, bindPopup(content) { popup = content; } }; },
+    circle: () => { drawn.push('circle'); return { addTo() { return this; }, bindPopup(content) { popup = content; } }; }
   };
   const context = { window: {}, document, L: withLeaflet ? leaflet : undefined };
   vm.runInNewContext(script, context);
   return { render: context.window.renderProviderMap, mapElement, errorElement,
-    popup: () => popup, failTile: () => tileError() };
+    popup: () => popup, failTile: () => tileError(), drawn, zoom: () => zoom };
 }
 
 test('popup displays malicious address as text rather than markup', () => {
@@ -58,4 +61,19 @@ test('tile failures are visible even when Leaflet is loaded', () => {
   map.failTile();
   assert.equal(map.errorElement.hidden, false);
   assert.match(map.errorElement.textContent, /nem érhető el/);
+});
+
+test('precise location shows a close-up marker', () => {
+  const map = setup();
+  map.render('provider-map', 47.5, 19.0, 'Teszt utca 1.', true);
+  assert.deepEqual(map.drawn, ['marker']);
+  assert.equal(map.zoom(), 17);
+});
+
+test('approximate location shows the settlement area instead of a misleading marker', () => {
+  const map = setup();
+  map.render('provider-map', 47.5, 19.0, 'Teszt utca 1.', false);
+  assert.deepEqual(map.drawn, ['circle']);
+  assert.equal(map.zoom(), 13);
+  assert.equal(map.popup().textContent, 'Teszt utca 1.');
 });

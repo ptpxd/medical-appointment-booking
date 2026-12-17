@@ -27,7 +27,20 @@
     <label for="street-address">Utca, házszám, emelet, ajtó
       <input id="street-address" th:field="*{streetAddress}" maxlength="300" placeholder="Kossuth utca 49. 4. emelet 14. ajtó">
     </label>
-    <p class="meta">A térképen és a távolság szerinti ajánlásnál a település helye jelenik meg.</p>
+    <fieldset class="location-picker">
+      <legend>A rendelő pontos helye a térképen</legend>
+      <p class="meta">Kattintson a térképen a rendelő épületére, vagy húzza a jelölőt. Jelölő nélkül a nyilvános térkép
+        és a távolság szerinti ajánlás a település középpontját használja. A jelölő legfeljebb 25 km-re lehet a
+        kiválasztott településtől.</p>
+      <link rel="stylesheet" th:href="@{/webjars/leaflet/1.9.4/dist/leaflet.css}">
+      <div id="location-picker" class="location-picker-map" aria-label="Helyjelölő térkép"
+           th:attr="data-center-latitude=${mapCenterLatitude},data-center-longitude=${mapCenterLongitude},data-center-zoom=${mapCenterZoom}"></div>
+      <input type="hidden" th:field="*{latitude}">
+      <input type="hidden" th:field="*{longitude}">
+      <p id="location-picker-status" class="meta" role="status"
+         th:text="*{latitude != null} ? 'A rendelő pontos helye meg van jelölve.' : 'Nincs megjelölve pontos hely: a térkép a település környékét mutatja.'">Állapot</p>
+      <button type="button" id="location-picker-clear" class="button-secondary" hidden>Jelölő törlése</button>
+    </fieldset>
     <div class="form-actions"><button type="submit">Profil mentése</button></div>
   </form>
   <form th:if="${published == false}" th:action="@{/provider/profile/publish}" method="post" class="form-actions">
@@ -47,5 +60,7 @@
 </main>
 <footer th:replace="~{layout :: footer}"></footer>
 <script defer th:src="@{/js/settlement-autocomplete.js}"></script>
+<script defer th:src="@{/webjars/leaflet/1.9.4/dist/leaflet.js}"></script>
+<script defer th:src="@{/js/location-picker.js}"></script>
 </body>
 </html>

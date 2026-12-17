@@ -68,7 +68,7 @@ public class RecommendationViewController {
    model.addAttribute("categoryId", selectedCategory);
    if (search == null) return "recommendations/index";
    try {
-    model.addAttribute("recommendations", nearby.find(selectedCategory, settlement, from, to, radiusKm));
+    model.addAttribute("recommendations", nearby.findByProvider(selectedCategory, settlement, from, to, radiusKm));
    } catch (NearbyRecommendations.InvalidQueryException exception) {
     model.addAttribute("errorMessage", exception.getMessage());
     return "recommendations/index";
