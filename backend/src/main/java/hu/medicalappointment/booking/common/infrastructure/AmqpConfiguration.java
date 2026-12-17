@@ -26,6 +26,9 @@ public class AmqpConfiguration {
  @Bean Binding notificationCancelledBinding(Queue notificationQueue, TopicExchange bookingExchange) {
   return BindingBuilder.bind(notificationQueue).to(bookingExchange).with("booking.BookingCancelled");
  }
+ @Bean Binding notificationRescheduledBinding(Queue notificationQueue, TopicExchange bookingExchange) {
+  return BindingBuilder.bind(notificationQueue).to(bookingExchange).with("booking.BookingRescheduled");
+ }
  @Bean TopicExchange deadLetterExchange() { return new TopicExchange("booking.dlx"); }
  @Bean Queue deadLetterQueue() { return QueueBuilder.durable("booking.events.dlq").build(); }
  @Bean Binding deadLetterBinding(Queue deadLetterQueue, TopicExchange deadLetterExchange) {

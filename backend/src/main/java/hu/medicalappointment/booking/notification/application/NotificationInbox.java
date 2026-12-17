@@ -8,6 +8,7 @@ import java.util.UUID;
 
 @Service
 public class NotificationInbox {
+ private static final java.util.Set<String> SUPPORTED_EVENTS = java.util.Set.of("BookingConfirmed", "BookingCancelled", "BookingRescheduled");
  private final JdbcTemplate jdbc;
 
  public NotificationInbox(JdbcTemplate jdbc) {
@@ -17,7 +18,7 @@ public class NotificationInbox {
  /** Eseményenként deduplikált értesítési sorok: a páciensnek (fiók vagy vendég e-mail) és a szolgáltatónak. */
  @Transactional
  public void record(UUID eventId, UUID bookingId, String eventType) {
-  if (!eventType.equals("BookingConfirmed") && !eventType.equals("BookingCancelled")) {
+  if (!SUPPORTED_EVENTS.contains(eventType)) {
    throw new IllegalArgumentException("Unsupported booking event");
   }
   int inserted = jdbc.update("""
@@ -33,7 +34,8 @@ public class NotificationInbox {
   if (recipients.size() != 1) throw new IllegalArgumentException("Booking for event not found");
   var recipient = recipients.getFirst();
   if (recipient.patient() != null) insertForUser(eventId, bookingId, recipient.patient(), eventType);
-  // A vendég a megerősítéskor már kap visszaigazoló levelet (kezelő hivatkozással), ezért csak a lemondásról értesítjük.
+  // A vendég a megerősítéskor és a módosításkor a levélsorból kap visszaigazolást (kezelő hivatkozással),
+  // ezért itt csak a lemondásról értesítjük.
   if (recipient.guestEmail() != null && eventType.equals("BookingCancelled")) {
    jdbc.update("""
        INSERT INTO notification(id, event_id, booking_id, recipient_email, event_type, status)

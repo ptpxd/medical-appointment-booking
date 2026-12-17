@@ -6,6 +6,8 @@ Az alkalmazás közzétett szolgáltatók és szabad időpontok keresésére, va
 
 Az alkalmazás moduláris monolit: a Spring MVC és a Thymeleaf ugyanabból a Java-folyamatból szolgálja ki a felületet és a REST API-t. Az identitás, szolgáltató, katalógus, elérhetőség, foglalás, ajánlás és értesítés külön csomagokban működik. A PostgreSQL a foglalhatóság hiteles forrása; a foglalás és az outbox-esemény egy tranzakcióban keletkezik. A RabbitMQ a foglalástól független értesítési és ajánlási feldolgozást támogatja. A térkép és az SMTP rendelkezésre állása nem feltétele a foglalási tranzakciónak.
 
+A páciensoldal egy **Expo (React Native) alkalmazás** is (`mobile/`): ugyanaz a kód fut weben, Androidon és iOS-en, és a lent leírt publikus REST API-t használja. A szolgáltatói és kezelői portál a Thymeleaf-felület marad.
+
 Az implementált folyamatok önmagukban nem jelentenek éles üzemre való alkalmasságot: a külső SMTP-próba, a használhatósági és teljesítmény-elfogadás, az üzemeltető saját helyreállítási gyakorlata, valamint a független adatvédelmi és biztonsági jóváhagyás még szükséges. A nyitott feladatokat a `specs/004-complete-booking/tasks.md` tartalmazza.
 
 ## Előfeltételek
@@ -82,6 +84,8 @@ A páciens fiók nélkül foglal: a szakember oldalán időpontot választ, mega
 
 Bekapcsolás: `BOOKING_GUEST_BOOKINGS_ENABLED=true`, a titokkezelőből származó, legalább 32 véletlen bájtos Base64 `BOOKING_EMAIL_LINK_HMAC_KEY`, a HTTPS-es `BOOKING_PUBLIC_BASE_URL`, valamint az SMTP-beállítások. Bekapcsolt funkció hiányos kulccsal vagy URL-lel nem indul el. A hivatkozások a foglalás azonosítójából és a kulcsból számolódnak, az adatbázis nem tárolja őket; kulcscserekor a régi hivatkozások érvénytelenné válnak, új kezelő hivatkozás kérhető. Kikapcsolt funkciónál a szakember oldala jelzi, hogy online foglalás nem érhető el. A kimenő levelek az `email_outbox` táblán keresztül, újrapróbálással mennek ki. A korábbi, páciensfiókos `/api/bookings` REST API átmenetileg megmaradt, a felület nem használja.
 
+**Időpont-módosítás.** A kezelő hivatkozással megnyitott oldalon a megerősített, jövőbeli foglalás áttehető ugyanannál a szakembernél ugyanarra a szolgáltatásra egy másik szabad időpontra (a következő legfeljebb 20 szabad időpont közül). A művelet egy tranzakcióban foglalja le az új időpontot és szabadítja fel a régit; ha az új időpont közben elkelt, semmi nem változik. Sikeres módosítás után „Időpontja módosult” levél megy a korábbi és az új időponttal, a szolgáltató értesítést kap (`BookingRescheduled` esemény), a kezelő hivatkozás érvényes marad. Újabb e-mailes megerősítés nem kell.
+
 A `dev` profil a vendégfoglalást, az értesítéseket és a Mailpitet (`localhost:1025`, webes felület: `http://localhost:8025`) bekapcsolja, és nyilvános, kizárólag helyi HMAC-kulcsot használ.
 
 ### Vélemények
@@ -96,6 +100,38 @@ A szakember a **Profil és rendelő → Rendelőfotók** oldalon legfeljebb 10 k
 
 A `specs/001-medical-appointment-booking/contracts/openapi.yaml` tartalmazza a végpontokat és válaszokat. A nyilvános szolgáltatókeresés szöveg, szolgáltatás és koordinátapár szerinti szűrést támogat; a megadott sugárhoz koordinátapár szükséges. A foglalás és a szolgáltatói műveletek szerepkörös munkamenetet és CSRF-tokent igényelnek. API-névtérben hitelesítés hiányában 401, hibás jogosultságnál vagy CSRF-tokennél 403 a válasz; a böngészős oldalakon megmarad a bejelentkezési átirányítás.
 
+**Publikus (fiók nélküli) API a mobilkliensnek** – szerződés: `specs/009-mobile-api-reschedule/contracts/public-api.yaml`:
+
+| Végpont | Leírás |
+|---|---|
+| `GET /api/providers/{id}/services` | közzétett szakember aktív szolgáltatásai |
+| `GET /api/providers/{id}/availability?serviceId=…` | szabad időpontok |
+| `POST /api/guest-bookings` (`Idempotency-Key` fejléc) | foglalási kérés → 202, megerősítő levél |
+| `POST /api/guest-bookings/{id}/confirm` | megerősítés a levélben kapott jelsorral; a válasz a kezelő jelsort is adja |
+| `GET` / `DELETE /api/guest-bookings/{id}` | foglalás lekérése / lemondása kezelő jelsorral |
+| `POST /api/guest-bookings/{id}/reschedule` | időpont-módosítás kezelő jelsorral |
+| `POST /api/guest-bookings/manage-links` | kezelő hivatkozások újrakérése (mindig 202) |
+| `GET` / `POST /api/providers/{id}/reviews`, `POST /api/reviews/{id}/confirm` | vélemények listája, beküldése, megerősítése |
+| `GET /api/providers?q=…&categoryId=…`, `GET /api/providers/{id}` | keresés és adatlap: szolgáltatások kategóriával, értékelés, fotók, `bookingEnabled` (`PublicProviderView`, spec 010) |
+| `GET /api/categories` | a közzétett szolgáltatásokban használt ellátáskategóriák |
+| `GET /api/recommendations/nearby?categoryId&settlement&from&to` | ajánlott időpontok település és időszak (`yyyy-MM-dd`) szerint, távolsággal |
+
+A levélben kapott jelsor (a hivatkozás `token` paramétere) az `X-Link-Token` fejlécben megy, nem a címben. Ezek az útvonalak nem használnak munkamenetet, ezért nem kell hozzájuk CSRF-token; a munkamenetes `/api/bookings/**` és `/api/provider/**` CSRF-védett marad. A kérésszám-korlát a webes űrlapokéval azonos (JSON-kérésnél az e-mail címet a törzsből olvassa).
+
+**Hibaválaszok.** Minden REST-végpont hibája `application/problem+json` (RFC 9457): `type` (`urn:idopontfoglalo:problem:validation|not-found|conflict|too-many-requests|unavailable|unauthorized|forbidden|internal`), magyar `title` és `detail`; érvénytelen bemenetnél `errors` (`[{field, message}]`), foglalt időpontnál `alternatives` (legfeljebb 5 szabad időpont). Az adatbázis egyediségi ütközése 409, a váratlan hiba 500 belső részlet nélkül. A HTML-oldalak hibakezelése nem változott.
+
+**Alkalmazás-hivatkozás a levelekben.** Ha a `BOOKING_APP_BASE_URL` be van állítva (pl. `https://app.example.hu` vagy `idopontfoglalo://`), a megerősítő, kezelő és vélemény-levelek a webes hivatkozás mellett egy „Megnyitás az alkalmazásban: …” sort is tartalmaznak ugyanazzal az úttal és jelsorral. Üresen (alapérték) nincs ilyen sor; érvénytelen érték esetén az alkalmazás nem indul el. A `dev` profilban `http://localhost:8081`.
+
+**CORS.** Böngészős kliens (pl. Expo web) a publikus útvonalakat csak a `BOOKING_API_CORS_ALLOWED_ORIGINS` (vesszővel elválasztott) listában szereplő eredetről érheti el, sütik nélkül; alapból a lista üres. A `dev` profil a `http://localhost:8081` és `http://localhost:19006` eredetet engedi.
+
+## Páciensalkalmazás (Expo)
+
+```powershell
+cd mobile; npm install; npx expo start --web   # http://localhost:8081, a dev backend ellen
+```
+
+Telefonon Expo Go-val (`npx expo start`), ilyenkor az `EXPO_PUBLIC_API_URL` a gép LAN-címe legyen. Részletek, ellenőrző parancsok és buktatók: `mobile/README.md`; a kézi forgatókönyv: `specs/010-expo-patient-app/quickstart.md`.
+
 ## Tesztek
 
 ```powershell
@@ -107,6 +143,12 @@ Egyes integrációs tesztekhez működő Docker szükséges. A fejlesztői belé
 
 ```powershell
 .\mvnw.cmd "-Dtest=DevelopmentSecurityConfigurationTest,DevelopmentUserInitializerTest" test
+```
+
+A páciensalkalmazás ellenőrzése (a CI is futtatja):
+
+```powershell
+cd mobile; npm run typecheck; npx expo lint; npm test; npx expo export --platform web
 ```
 
 A V6 adatbázis-migráció megőrzi a korábbi foglalásokat, és tiltja a nyitott vagy foglalt időpontok átfedését. Ha a meglévő adatokban ilyen átfedés van, a migráció megáll; az ütközéseket adatmentés után rendezni kell az újraindítás előtt.

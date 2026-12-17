@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.util.Base64;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -30,15 +31,18 @@ public class EmailLinkSigner {
  private final String key;
  private final String baseUrl;
  private final boolean allowHttp;
+ private final String appBaseUrl;
 
  public EmailLinkSigner(@Value("${booking.guest-bookings.enabled:false}") boolean required,
      @Value("${booking.email-links.hmac-key:}") String key,
      @Value("${booking.email-links.public-base-url:}") String baseUrl,
-     @Value("${booking.email-links.allow-http:false}") boolean allowHttp) {
+     @Value("${booking.email-links.allow-http:false}") boolean allowHttp,
+     @Value("${booking.email-links.app-base-url:}") String appBaseUrl) {
   this.required = required;
   this.key = key;
   this.baseUrl = baseUrl == null ? "" : baseUrl.replaceAll("/+$", "");
   this.allowHttp = allowHttp;
+  this.appBaseUrl = appBaseUrl == null ? "" : appBaseUrl.trim();
  }
 
  /** Bekapcsolt vendégfoglalásnál hiányos beállítással az alkalmazás nem indul el (nem csendes kikapcsolás). */
@@ -47,6 +51,26 @@ public class EmailLinkSigner {
   if (required && !isConfigured()) {
    throw new IllegalStateException("booking.email-links.hmac-key (Base64, >= 32 bytes) and an https "
        + "booking.email-links.public-base-url are required when guest bookings are enabled");
+  }
+  if (!appBaseUrl.isEmpty() && !isValidAppBase(appBaseUrl)) {
+   throw new IllegalStateException("booking.email-links.app-base-url must look like https://host[:port] or scheme:// "
+       + "without query or fragment");
+  }
+ }
+
+ /** Az alkalmazás alapcíme: webes cím (http/https, gazdanévvel) vagy saját séma (pl. {@code idopontfoglalo://}). */
+ static boolean isValidAppBase(String value) {
+  if (value.matches("[a-zA-Z][a-zA-Z0-9+.-]*://")) {
+   // Saját séma (pl. idopontfoglalo://); webes séma gazdanév nélkül nem elég.
+   return !value.equalsIgnoreCase("http://") && !value.equalsIgnoreCase("https://");
+  }
+  try {
+   URI uri = URI.create(value);
+   String scheme = uri.getScheme();
+   if (scheme == null || uri.getRawQuery() != null || uri.getRawFragment() != null || uri.getRawUserInfo() != null) return false;
+   return ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) && uri.getHost() != null;
+  } catch (IllegalArgumentException exception) {
+   return false;
   }
  }
 
@@ -83,6 +107,22 @@ public class EmailLinkSigner {
  /** Teljes hivatkozás, például {@code link("/bookings/confirm", BOOKING_CONFIRM, id)}. */
  public String link(String path, Purpose purpose, UUID id) {
   return baseUrl + path + "?id=" + id + "&token=" + token(purpose, id);
+ }
+
+ /**
+  * Ugyanaz a hivatkozás az alkalmazás címével, ha {@code booking.email-links.app-base-url} be van állítva; az
+  * alkalmazás útvonalai megegyeznek a weboldaléval. Saját sémánál a {@code idopontfoglalo://bookings/confirm} alakot adja.
+  */
+ public Optional<String> appLink(String path, Purpose purpose, UUID id) {
+  if (appBaseUrl.isEmpty()) return Optional.empty();
+  String base = appBaseUrl.endsWith("://") ? appBaseUrl : appBaseUrl.replaceAll("/+$", "");
+  String appPath = base.endsWith("://") ? path.replaceFirst("^/+", "") : path;
+  return Optional.of(base + appPath + "?id=" + id + "&token=" + token(purpose, id));
+ }
+
+ /** A levelekbe: a webes hivatkozás, és ha van, alatta „Megnyitás az alkalmazásban: …” sor. */
+ public String linkWithApp(String path, Purpose purpose, UUID id) {
+  return link(path, purpose, id) + appLink(path, purpose, id).map(app -> "\nMegnyitás az alkalmazásban: " + app).orElse("");
  }
 
  public String baseUrl() { return baseUrl; }

@@ -182,7 +182,7 @@ class ProviderAvailabilityIntegrationTest {
       .andExpect(status().isNotFound());
   jdbc.update("INSERT INTO provider_profile(id,owner_user_id,status) VALUES (?,?,'DRAFT')", profile, owner);
   mvc.perform(post("/api/provider/profile/publish").with(versionedUser(email, PROVIDER)).with(csrf()))
-      .andExpect(status().isConflict()).andExpect(jsonPath("$.message").exists());
+      .andExpect(status().isConflict()).andExpect(jsonPath("$.detail").exists());
   mvc.perform(post("/api/provider/services").with(versionedUser(email, PROVIDER)).with(csrf())
       .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Test\",\"durationMinutes\":30}"))
       .andExpect(status().isBadRequest());

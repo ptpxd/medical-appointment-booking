@@ -73,7 +73,7 @@ public class ManageAvailabilityService {
   if (!Objects.equals(profile.getOwnerUserId(), ownerId)) throw new SecurityException("Profile owner mismatch");
   var slot = slots.findForUpdate(slotId).orElseThrow(() -> new EntityNotFoundException("Slot not found"));
   if (!Objects.equals(slot.getProviderProfileId(), profileId)) throw new SecurityException("Foreign slot");
-  if (slot.getStatus() == AvailabilitySlot.Status.BOOKED) throw new ConflictException("Booked slot cannot be directly closed");
+  if (slot.getStatus() == AvailabilitySlot.Status.BOOKED) throw new ConflictException("Foglalt időpont közvetlenül nem zárható le; előbb mondja le a foglalást.");
   slot.setStatus(AvailabilitySlot.Status.CLOSED);
  }
 

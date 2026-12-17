@@ -16,7 +16,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import hu.medicalappointment.booking.common.application.FieldError;
+
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -32,6 +35,7 @@ public class GuestBookingService {
  public static final String CONFIRM_EMAIL = "BOOKING_CONFIRM";
  public static final String MANAGE_EMAIL = "BOOKING_MANAGE";
  public static final String LIST_EMAIL = "BOOKING_LIST";
+ public static final String RESCHEDULED_EMAIL = "BOOKING_RESCHEDULED";
  static final int MAX_PENDING_PER_EMAIL = 3;
  private static final Pattern EMAIL = Pattern.compile("^[^@\\s]{1,64}@[^@\\s]+\\.[^@\\s]+$");
 
@@ -46,13 +50,14 @@ public class GuestBookingService {
  private final EmailOutbox emails;
  private final JdbcTemplate jdbc;
  private final Counter conflicts;
+ private final SlotAlternatives slotAlternatives;
 
  public GuestBookingService(@Value("${booking.guest-bookings.enabled:false}") boolean enabled,
      @Value("${booking.guest-bookings.hold-minutes:30}") int holdMinutes, EmailLinkSigner links,
      BookingJpaRepository bookings, AvailabilitySlotJpaRepository slots, ProviderProfileJpaRepository profiles,
      BookingSlotRelease slotRelease, OutboxEventRepository events, EmailOutbox emails, JdbcTemplate jdbc,
      @Qualifier("bookingConflictMeter") Counter conflicts,
-     @Value("${booking.mail.host:}") String mailHost, @Value("${booking.mail.from:}") String mailFrom) {
+     @Value("${booking.mail.host:}") String mailHost, @Value("${booking.mail.from:}") String mailFrom, SlotAlternatives slotAlternatives) {
   // Levélküldés nélkül a foglalás nem erősíthető meg: bekapcsolt funkciónál ez indítási hiba, nem csendes lejárat.
   if (enabled && (mailHost.isBlank() || mailFrom.isBlank())) {
    throw new IllegalStateException("booking.mail.host and booking.mail.from are required when guest bookings are enabled");
@@ -68,6 +73,7 @@ public class GuestBookingService {
   this.emails = emails;
   this.jdbc = jdbc;
   this.conflicts = conflicts;
+  this.slotAlternatives = slotAlternatives;
  }
 
  /** Online foglalás csak bekapcsolt funkcióval és érvényes hivatkozás-aláírással indítható. */
@@ -86,29 +92,33 @@ public class GuestBookingService {
   if (!isAvailable()) throw new UnavailableException();
   String name = guestName == null ? "" : guestName.strip();
   String email = normalizeEmail(guestEmail);
-  if (name.isEmpty() || name.length() > 120) throw new InvalidRequestException("Adja meg a nevét (legfeljebb 120 karakter).");
-  if (email.length() > 254 || !EMAIL.matcher(email).matches()) throw new InvalidRequestException("Adjon meg érvényes e-mail címet.");
-  if (!privacyAccepted) throw new InvalidRequestException("A foglaláshoz el kell fogadnia az adatkezelési tájékoztatót.");
-  if (slotId == null || idempotencyKey == null) throw new InvalidRequestException("Válasszon időpontot.");
+  var errors = new ArrayList<FieldError>();
+  if (name.isEmpty() || name.length() > 120) errors.add(new FieldError("guestName", "Adja meg a nevét (legfeljebb 120 karakter)."));
+  if (email.length() > 254 || !EMAIL.matcher(email).matches()) errors.add(new FieldError("guestEmail", "Adjon meg érvényes e-mail címet."));
+  if (!privacyAccepted) errors.add(new FieldError("privacyAccepted", "A foglaláshoz el kell fogadnia az adatkezelési tájékoztatót."));
+  if (slotId == null) errors.add(new FieldError("availabilitySlotId", "Válasszon időpontot."));
+  if (idempotencyKey == null) errors.add(new FieldError("idempotencyKey", "Hiányzik a kérés azonosítója."));
+  if (!errors.isEmpty()) throw new InvalidRequestException(errors);
 
   jdbc.query("SELECT pg_advisory_xact_lock(hashtext(?))", rs -> {}, "guest-booking:" + email);
   String payloadHash = CreateBookingService.hash(slotId + "\n" + name + "\n" + email);
   var replay = bookings.findByGuestEmailAndIdempotencyKey(email, idempotencyKey);
   if (replay.isPresent()) {
    if (!payloadHash.equals(replay.get().getPayloadHash())) {
-    throw conflict(new CreateBookingService.ConflictException("Idempotency key was already used for a different request", List.of()));
+    throw conflict(new CreateBookingService.ConflictException("Ez a kérésazonosító már egy eltérő kéréshez tartozik.", List.of()));
    }
    return replay.get();
   }
   if (bookings.countByGuestEmailAndStatus(email, Booking.Status.PENDING_CONFIRMATION) >= MAX_PENDING_PER_EMAIL) {
-   throw new InvalidRequestException("Ezzel az e-mail címmel már több megerősítetlen foglalás van. Előbb erősítse meg vagy várja meg a lejáratukat.");
+   throw new InvalidRequestException("guestEmail", "Ezzel az e-mail címmel már több megerősítetlen foglalás van. Előbb erősítse meg vagy várja meg a lejáratukat.");
   }
 
-  var slot = slots.findForUpdate(slotId).orElseThrow(() -> new InvalidRequestException("A kiválasztott időpont nem található."));
+  var slot = slots.findForUpdate(slotId).orElseThrow(() -> new InvalidRequestException("availabilitySlotId", "A kiválasztott időpont nem található."));
   profiles.findForUpdate(slot.getProviderProfileId()).orElseThrow();
   OffsetDateTime now = OffsetDateTime.now();
   if (slot.getStatus() != AvailabilitySlot.Status.OPEN || !slotRelease.isBookable(slot, now)) {
-   throw conflict(new CreateBookingService.ConflictException("Slot is not available", List.of()));
+   throw conflict(new CreateBookingService.ConflictException("Ez az időpont már nem foglalható.",
+       slotAlternatives.find(slot.getProviderProfileId(), slot.getServiceId(), slotId, now, SlotAlternatives.CONFLICT_LIMIT)));
   }
   slot.setStatus(AvailabilitySlot.Status.BOOKED);
   var booking = Booking.guestRequest(UUID.randomUUID(), name, email, slot.getProviderProfileId(), slot.getServiceId(),
@@ -179,9 +189,16 @@ public class GuestBookingService {
 
  public static class InvalidLinkException extends RuntimeException {}
 
- /** Magyar, felhasználónak szóló hibaüzenettel. */
+ /** Magyar, felhasználónak szóló hibaüzenettel; az üzenet az első mezőhiba szövege. */
  public static class InvalidRequestException extends RuntimeException {
-  public InvalidRequestException(String message) { super(message); }
+  private final transient List<FieldError> errors;
+  public InvalidRequestException(String message) { this(List.of(new FieldError(null, message))); }
+  public InvalidRequestException(String field, String message) { this(List.of(new FieldError(field, message))); }
+  public InvalidRequestException(List<FieldError> errors) {
+   super(errors.getFirst().message());
+   this.errors = List.copyOf(errors);
+  }
+  public List<FieldError> getErrors() { return errors; }
  }
 
  public static class ConfirmationFailedException extends RuntimeException {

@@ -1,0 +1,258 @@
+openapi: 3.1.0
+info:
+  title: Orvosi időpontfoglaló – publikus (fiók nélküli) API
+  version: 0.9.0
+  description: |
+    A mobil páciensalkalmazás végpontjai. Bejelentkezés nincs; a levélben kapott jelsor az
+    `X-Link-Token` fejlécben érkezik. Minden hiba `application/problem+json` (lásd `Problem`).
+    Időpontok: ISO-8601 eltolással, Europe/Budapest szerint.
+paths:
+  /api/providers/{providerId}/services:
+    get:
+      summary: Közzétett szakember aktív szolgáltatásai
+      parameters: [{ $ref: '#/components/parameters/ProviderId' }]
+      responses:
+        '200':
+          description: Szolgáltatások
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/PublicService' } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /api/guest-bookings:
+    post:
+      summary: Foglalási kérés (megerősítésig függő)
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [availabilitySlotId, guestName, guestEmail, privacyAccepted]
+              properties:
+                availabilitySlotId: { type: string, format: uuid }
+                guestName: { type: string, maxLength: 120 }
+                guestEmail: { type: string, maxLength: 254 }
+                privacyAccepted: { type: boolean }
+      responses:
+        '202':
+          description: Elfogadva, megerősítő levél indul (ismételt kérésre ugyanez)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookingRequestAccepted' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /api/guest-bookings/{bookingId}/confirm:
+    post:
+      summary: Megerősítés a levélben kapott megerősítő jelsorral
+      parameters: [{ $ref: '#/components/parameters/BookingId' }, { $ref: '#/components/parameters/LinkToken' }]
+      responses:
+        '200':
+          description: Megerősítve (ismételt hívásra is)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConfirmedBooking' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /api/guest-bookings/{bookingId}:
+    get:
+      summary: Foglalás lekérése kezelő jelsorral
+      parameters: [{ $ref: '#/components/parameters/BookingId' }, { $ref: '#/components/parameters/LinkToken' }]
+      responses:
+        '200':
+          description: A foglalás
+          content: { application/json: { schema: { $ref: '#/components/schemas/GuestBooking' } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      summary: Lemondás kezelő jelsorral
+      parameters: [{ $ref: '#/components/parameters/BookingId' }, { $ref: '#/components/parameters/LinkToken' }]
+      responses:
+        '200':
+          description: Lemondva
+          content: { application/json: { schema: { $ref: '#/components/schemas/GuestBooking' } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /api/guest-bookings/{bookingId}/reschedule:
+    post:
+      summary: Időpont módosítása kezelő jelsorral (oszthatatlan)
+      parameters: [{ $ref: '#/components/parameters/BookingId' }, { $ref: '#/components/parameters/LinkToken' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [availabilitySlotId]
+              properties:
+                availabilitySlotId: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Módosítva
+          content: { application/json: { schema: { $ref: '#/components/schemas/GuestBooking' } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409':
+          description: Az új időpont nem foglalható vagy a foglalás nem módosítható; `alternatives` lehet benne
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+        '429': { $ref: '#/components/responses/Problem' }
+  /api/guest-bookings/manage-links:
+    post:
+      summary: Kezelő hivatkozások kérése e-mailben (mindig ugyanaz a válasz)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [email], properties: { email: { type: string } } }
+      responses:
+        '202': { description: Elfogadva }
+        '429': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /api/providers/{providerId}/reviews:
+    get:
+      summary: Közzétett vélemények, átlag és darabszám
+      parameters: [{ $ref: '#/components/parameters/ProviderId' }]
+      responses:
+        '200':
+          description: Vélemények
+          content: { application/json: { schema: { $ref: '#/components/schemas/ReviewList' } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      summary: Vélemény beküldése (mindig ugyanaz a válasz; levél csak jogosultnak)
+      parameters: [{ $ref: '#/components/parameters/ProviderId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nickname, rating, body, email]
+              properties:
+                nickname: { type: string, minLength: 2, maxLength: 40 }
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                body: { type: string, minLength: 1, maxLength: 2000 }
+                email: { type: string, maxLength: 254 }
+      responses:
+        '202': { description: Elfogadva }
+        '400': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /api/reviews/{reviewId}/confirm:
+    post:
+      summary: Vélemény megerősítése a levélben kapott jelsorral
+      parameters:
+        - { name: reviewId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/LinkToken' }
+      responses:
+        '200':
+          description: Közzétéve (ismételt hívásra is)
+          content:
+            application/json:
+              schema: { type: object, properties: { providerId: { type: string, format: uuid }, status: { type: string } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+components:
+  parameters:
+    ProviderId: { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+    BookingId: { name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }
+    LinkToken: { name: X-Link-Token, in: header, required: true, schema: { type: string } }
+  responses:
+    Problem:
+      description: Hiba (RFC 9457)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          enum:
+            - urn:idopontfoglalo:problem:validation
+            - urn:idopontfoglalo:problem:not-found
+            - urn:idopontfoglalo:problem:conflict
+            - urn:idopontfoglalo:problem:too-many-requests
+            - urn:idopontfoglalo:problem:unavailable
+            - urn:idopontfoglalo:problem:unauthorized
+            - urn:idopontfoglalo:problem:forbidden
+            - urn:idopontfoglalo:problem:internal
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        errors:
+          type: array
+          items: { type: object, required: [field, message], properties: { field: { type: string }, message: { type: string } } }
+        alternatives: { type: array, items: { $ref: '#/components/schemas/Slot' } }
+    Slot:
+      type: object
+      required: [id, serviceId, startsAt, endsAt]
+      properties:
+        id: { type: string, format: uuid }
+        serviceId: { type: string, format: uuid }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+    PublicService:
+      type: object
+      required: [id, name, durationMinutes]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        durationMinutes: { type: integer }
+        categoryName: { type: [string, 'null'] }
+    BookingRequestAccepted:
+      type: object
+      required: [bookingId, status, confirmationExpiresAt, holdMinutes]
+      properties:
+        bookingId: { type: string, format: uuid }
+        status: { type: string }
+        confirmationExpiresAt: { type: string, format: date-time }
+        holdMinutes: { type: integer }
+    GuestBooking:
+      type: object
+      required: [id, status, statusLabel, provider, service, startsAt, endsAt, guestName, guestEmail, cancellable, reschedulable]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [PENDING_CONFIRMATION, CONFIRMED, CANCELLED, COMPLETED, REJECTED, EXPIRED] }
+        statusLabel: { type: string }
+        provider:
+          type: object
+          required: [id, name, address]
+          properties: { id: { type: string, format: uuid }, name: { type: string }, address: { type: [string, 'null'] } }
+        service:
+          type: object
+          required: [id, name, durationMinutes]
+          properties: { id: { type: string, format: uuid }, name: { type: string }, durationMinutes: { type: integer } }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        previousStartsAt: { type: [string, 'null'], format: date-time }
+        confirmationExpiresAt: { type: [string, 'null'], format: date-time }
+        guestName: { type: string }
+        guestEmail: { type: string }
+        cancellable: { type: boolean }
+        reschedulable: { type: boolean }
+    ConfirmedBooking:
+      type: object
+      required: [booking, manageToken]
+      properties:
+        booking: { $ref: '#/components/schemas/GuestBooking' }
+        manageToken: { type: string }
+    ReviewList:
+      type: object
+      required: [total, reviews]
+      properties:
+        average: { type: [number, 'null'] }
+        total: { type: integer }
+        reviews:
+          type: array
+          items:
+            type: object
+            required: [nickname, rating, body, publishedAt]
+            properties:
+              nickname: { type: string }
+              rating: { type: integer }
+              body: { type: string }
+              publishedAt: { type: string, format: date-time }

@@ -25,6 +25,8 @@ public class Booking {
  @Column(name = "privacy_accepted_at") private OffsetDateTime privacyAcceptedAt;
  @Column(name = "confirmation_expires_at") private OffsetDateTime confirmationExpiresAt;
  @Column(name = "confirmed_at") private OffsetDateTime confirmedAt;
+ @Column(name = "previous_starts_at") private OffsetDateTime previousStartsAt;
+ @Column(name = "rescheduled_at") private OffsetDateTime rescheduledAt;
 
  protected Booking() {}
 
@@ -75,6 +77,16 @@ public class Booking {
 
  public void cancel(OffsetDateTime at) { status = Status.CANCELLED; cancelledAt = at; }
 
+ /** Áthelyezés egy másik időpontra; az azonosító (és így a kezelő hivatkozás) nem változik. */
+ public void reschedule(UUID slotId, OffsetDateTime newStartsAt, OffsetDateTime newEndsAt, OffsetDateTime at) {
+  if (status != Status.CONFIRMED) throw new IllegalStateException("Only confirmed bookings can be rescheduled");
+  previousStartsAt = startsAt;
+  rescheduledAt = at;
+  availabilitySlotId = slotId;
+  startsAt = newStartsAt;
+  endsAt = newEndsAt;
+ }
+
  public UUID getId() { return id; }
  public UUID getPatientUserId() { return patientUserId; }
  public UUID getProviderProfileId() { return providerProfileId; }
@@ -90,6 +102,8 @@ public class Booking {
  @JsonIgnore public String getGuestEmail() { return guestEmail; }
  @JsonIgnore public OffsetDateTime getConfirmationExpiresAt() { return confirmationExpiresAt; }
  @JsonIgnore public OffsetDateTime getConfirmedAt() { return confirmedAt; }
+ @JsonIgnore public OffsetDateTime getPreviousStartsAt() { return previousStartsAt; }
+ @JsonIgnore public OffsetDateTime getRescheduledAt() { return rescheduledAt; }
 
  public enum Status {
   PENDING_CONFIRMATION("Megerősítésre vár"), CONFIRMED("Megerősítve"), CANCELLED("Lemondva"),

@@ -36,6 +36,7 @@ class PublicProviderViewControllerTest {
  @Autowired private MockMvc mvc;
  @MockitoBean private ProviderProfileJpaRepository profiles;
  @MockitoBean private PublicServiceCatalog catalog;
+ @MockitoBean private hu.medicalappointment.booking.catalog.infrastructure.ServiceCategoryJpaRepository categories;
  @MockitoBean private AvailabilitySlotJpaRepository availability;
  @MockitoBean private hu.medicalappointment.booking.review.application.ReviewService reviews;
  @MockitoBean private hu.medicalappointment.booking.provider.application.ManageProviderPhotos photos;

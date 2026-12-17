@@ -16,6 +16,22 @@
       <button type="submit">Foglalás lemondása</button>
     </form>
   </section>
+  <section class="card" th:if="${reschedulable}">
+    <h2>Időpont módosítása</h2>
+    <form th:if="${!#lists.isEmpty(rescheduleOptions)}" th:action="@{/bookings/manage/reschedule}" method="post" class="form-stack">
+      <input type="hidden" name="id" th:value="${entry.booking.id}">
+      <input type="hidden" name="token" th:value="${token}">
+      <fieldset class="slot-list">
+        <legend>Válasszon új időpontot ugyanennél a szakembernél</legend>
+        <label class="slot-option" th:each="option : ${rescheduleOptions}">
+          <input type="radio" name="availabilitySlotId" th:value="${option.id}" required>
+          <span th:text="${#temporals.format(option.startsAt, 'yyyy. MM. dd. HH:mm')}">Időpont</span>
+        </label>
+      </fieldset>
+      <div class="form-actions"><button type="submit">Időpont módosítása</button></div>
+    </form>
+    <p th:if="${#lists.isEmpty(rescheduleOptions)}" class="meta">Most nincs másik szabad időpont ennél a szolgáltatásnál.</p>
+  </section>
   <p class="meta">Ezt az oldalt a levélben kapott hivatkozással bármikor újra megnyithatja.</p>
   <p><a th:href="@{/providers}">Új időpont keresése</a></p>
 </main>

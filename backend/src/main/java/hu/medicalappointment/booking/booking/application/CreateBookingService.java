@@ -32,13 +32,15 @@ public class CreateBookingService {
  private final ProviderProfileJpaRepository profiles;
  private final ServiceOfferingJpaRepository services;
  private final Counter conflicts;
+ private final SlotAlternatives alternatives;
 
  public CreateBookingService(AvailabilitySlotJpaRepository slots, BookingJpaRepository bookings,
      OutboxEventRepository outbox, UserJpaRepository users, ProviderProfileJpaRepository profiles,
-     ServiceOfferingJpaRepository services, @Qualifier("bookingConflictMeter") Counter conflicts){
+     ServiceOfferingJpaRepository services, @Qualifier("bookingConflictMeter") Counter conflicts,
+     SlotAlternatives alternatives){
   this.slots=slots; this.bookings=bookings; this.outbox=outbox;
   this.users=users; this.profiles=profiles; this.services=services;
-  this.conflicts=conflicts;
+  this.conflicts=conflicts; this.alternatives=alternatives;
  }
 
  @Transactional
@@ -78,10 +80,10 @@ public class CreateBookingService {
   if(profile.getStatus()!=ProviderProfile.Status.PUBLISHED
       || offering.getStatus()!=ServiceOffering.Status.ACTIVE
       || !offering.getProviderProfileId().equals(slot.getProviderProfileId())) {
-   throw new ConflictException("Slot is not available", java.util.List.of());
+   throw new ConflictException("Ez az időpont már nem foglalható.", java.util.List.of());
   }
   if(slot.getStatus()!=AvailabilitySlot.Status.OPEN || !slot.getStartsAt().isAfter(OffsetDateTime.now())) {
-   throw new ConflictException("Slot is not available", alternatives(patientId,slot));
+   throw new ConflictException("Ez az időpont már nem foglalható.", alternatives(slot));
   }
 
   slot.setStatus(AvailabilitySlot.Status.BOOKED); slots.save(slot);
@@ -92,15 +94,15 @@ public class CreateBookingService {
  }
 
  private BookingResult replay(Booking booking, String payloadHash) {
-  if(!payloadHash.equals(booking.getPayloadHash())) throw new ConflictException("Idempotency key was already used for a different request", java.util.List.of());
+  if(!payloadHash.equals(booking.getPayloadHash())) throw new ConflictException("Ez a kérésazonosító már egy eltérő kéréshez tartozik.", java.util.List.of());
   return new BookingResult(booking, true);
  }
 
  public record BookingResult(Booking booking, boolean replay) {}
 
- public java.util.List<AvailabilitySlot> alternatives(UUID patientId, AvailabilitySlot unavailable){
-  return slots.findByProviderProfileIdAndServiceIdAndStatus(unavailable.getProviderProfileId(),unavailable.getServiceId(),AvailabilitySlot.Status.OPEN)
-   .stream().filter(s -> s.getStatus()==AvailabilitySlot.Status.OPEN && s.getStartsAt().isAfter(OffsetDateTime.now())).limit(5).toList();
+ private java.util.List<AvailabilitySlot> alternatives(AvailabilitySlot unavailable){
+  return alternatives.find(unavailable.getProviderProfileId(), unavailable.getServiceId(), unavailable.getId(),
+      OffsetDateTime.now(), SlotAlternatives.CONFLICT_LIMIT);
  }
 
  public static String hash(String value){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));}catch(NoSuchAlgorithmException e){throw new IllegalStateException(e);}}

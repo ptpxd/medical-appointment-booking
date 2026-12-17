@@ -43,6 +43,6 @@ public class ReviewEmailRenderer implements EmailMessageRenderer {
           Ha nem Ön írta, hagyja figyelmen kívül ezt a levelet.
           """.formatted(profiles.findById(review.getProviderProfileId()).map(p -> p.getDisplayName()).orElse(""),
           review.getNickname(), review.getRating(),
-          links.link("/reviews/confirm", EmailLinkSigner.Purpose.REVIEW_CONFIRM, review.getId()))));
+          links.linkWithApp("/reviews/confirm", EmailLinkSigner.Purpose.REVIEW_CONFIRM, review.getId()))));
  }
 }

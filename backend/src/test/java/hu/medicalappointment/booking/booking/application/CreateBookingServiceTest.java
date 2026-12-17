@@ -38,6 +38,7 @@ class CreateBookingServiceTest {
  @Mock ProviderProfileJpaRepository profiles;
  @Mock ServiceOfferingJpaRepository services;
  @Mock Counter conflicts;
+ @Mock SlotAlternatives alternatives;
  @InjectMocks CreateBookingService service;
 
  @Test

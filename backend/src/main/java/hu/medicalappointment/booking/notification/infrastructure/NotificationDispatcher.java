@@ -48,8 +48,7 @@ public class NotificationDispatcher {
       row.getObject(4, UUID.class), row.getBoolean(5)));
   for (var item : pending) {
    try {
-    boolean confirmed = item.type().equals("BookingConfirmed");
-    sender.send(item.id(), item.email(), confirmed ? "Időpontfoglalás" : "Időpont lemondása", body(item, confirmed));
+    sender.send(item.id(), item.email(), subject(item.type()), body(item));
     jdbc.update("UPDATE notification SET status='SENT', accepted_at=now(), last_error=NULL WHERE id=?", item.id());
    } catch (MessagingException | IllegalStateException exception) {
     failures.increment();
@@ -64,11 +63,26 @@ public class NotificationDispatcher {
  }
 
  /** Magyar szöveg a foglalás részleteivel; a vendég páciens a kezelő hivatkozást is megkapja. */
- private String body(Pending item, boolean confirmed) {
+ private static String subject(String eventType) {
+  return switch (eventType) {
+   case "BookingConfirmed" -> "Időpontfoglalás";
+   case "BookingRescheduled" -> "Időpont módosítása";
+   default -> "Időpont lemondása";
+  };
+ }
+
+ private String body(Pending item) {
   var booking = bookings.findById(item.bookingId()).orElse(null);
-  String intro = confirmed ? "Foglalás történt:" : "Egy foglalás lemondásra került:";
+  String intro = switch (item.type()) {
+   case "BookingConfirmed" -> "Foglalás történt:";
+   case "BookingRescheduled" -> "Egy foglalás időpontja módosult:";
+   default -> "Egy foglalás lemondásra került:";
+  };
   if (booking == null) return intro + " a részleteket a felületen tekintheti meg.";
   String text = intro + "\n" + bookingText.describe(booking) + "\n";
+  if (item.type().equals("BookingRescheduled") && booking.getPreviousStartsAt() != null) {
+   text += "- Korábbi időpont: " + bookingText.format(booking.getPreviousStartsAt(), booking) + "\n";
+  }
   if (item.guest()) return text + "\nA foglalás kezelése: " + bookingText.manageLink(booking) + "\n";
   return text + "\nA részleteket belépés után a Foglalások oldalon tekintheti meg.\n";
  }

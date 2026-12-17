@@ -12,7 +12,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import hu.medicalappointment.booking.common.application.FieldError;
+
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -59,10 +62,12 @@ public class ReviewService {
   String nick = nickname == null ? "" : nickname.strip();
   String text = body == null ? "" : body.strip();
   String normalized = email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
-  if (nick.length() < 2 || nick.length() > 40) throw new InvalidReviewException("A becenév 2–40 karakter lehet.");
-  if (rating == null || rating < 1 || rating > 5) throw new InvalidReviewException("Válasszon 1 és 5 közötti értékelést.");
-  if (text.isEmpty() || text.length() > 2000) throw new InvalidReviewException("A vélemény szövege 1–2000 karakter lehet.");
-  if (normalized.length() > 254 || !EMAIL.matcher(normalized).matches()) throw new InvalidReviewException("Adjon meg érvényes e-mail címet.");
+  var errors = new ArrayList<FieldError>();
+  if (nick.length() < 2 || nick.length() > 40) errors.add(new FieldError("nickname", "A becenév 2–40 karakter lehet."));
+  if (rating == null || rating < 1 || rating > 5) errors.add(new FieldError("rating", "Válasszon 1 és 5 közötti értékelést."));
+  if (text.isEmpty() || text.length() > 2000) errors.add(new FieldError("body", "A vélemény szövege 1–2000 karakter lehet."));
+  if (normalized.length() > 254 || !EMAIL.matcher(normalized).matches()) errors.add(new FieldError("email", "Adjon meg érvényes e-mail címet."));
+  if (!errors.isEmpty()) throw new InvalidReviewException(errors);
   profiles.findById(providerId).filter(p -> p.getStatus() == ProviderProfile.Status.PUBLISHED)
       .orElseThrow(() -> new InvalidReviewException("Ehhez a szakemberhez most nem írható vélemény."));
   jdbc.query("SELECT pg_advisory_xact_lock(hashtext(?))", rs -> {}, "review:" + normalized);
@@ -153,7 +158,14 @@ public class ReviewService {
  public static class UnavailableException extends RuntimeException {}
  public static class InvalidLinkException extends RuntimeException {}
  public static class ConfirmationFailedException extends RuntimeException {}
+ /** Magyar, felhasználónak szóló hibaüzenettel; az üzenet az első mezőhiba szövege. */
  public static class InvalidReviewException extends RuntimeException {
-  public InvalidReviewException(String message) { super(message); }
+  private final transient List<FieldError> errors;
+  public InvalidReviewException(String message) { this(List.of(new FieldError(null, message))); }
+  public InvalidReviewException(List<FieldError> errors) {
+   super(errors.getFirst().message());
+   this.errors = List.copyOf(errors);
+  }
+  public List<FieldError> getErrors() { return errors; }
  }
 }

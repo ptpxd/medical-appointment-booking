@@ -1,0 +1,118 @@
+openapi: 3.1.0
+info:
+  title: Időpontfoglaló – publikus API kiegészítések (spec 010)
+  version: 0.10.0
+  description: >
+    A spec 009 publikus API-jának (contracts/public-api.yaml) kiegészítései a páciensalkalmazáshoz.
+    Minden hiba application/problem+json (lásd spec 009 Problem séma).
+paths:
+  /api/providers:
+    get:
+      summary: Közzétett szakemberek keresése
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: service, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: categoryId, in: query, schema: { type: string, format: uuid } }
+        - { name: latitude, in: query, schema: { type: number } }
+        - { name: longitude, in: query, schema: { type: number } }
+        - { name: radiusKm, in: query, schema: { type: number, minimum: 1, maximum: 500 } }
+      responses:
+        '200':
+          description: Találatok (a photos mindig üres lista)
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/PublicProviderView' } }
+        '400': { description: Hibás paraméter }
+  /api/providers/{providerId}:
+    get:
+      summary: Szakember nyilvános adatlapja fotókkal
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicProviderView' }
+        '404': { description: Nem található vagy nem közzétett }
+  /api/categories:
+    get:
+      summary: Ellátáskategóriák, amelyekben van közzétett szolgáltatás
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/PublicCategory' } }
+  /api/recommendations/nearby:
+    get:
+      summary: Ajánlott időpontok kategória, település és időszak szerint
+      parameters:
+        - { name: categoryId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: settlement, in: query, required: true, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/NearbyRecommendation' } }
+        '400': { description: 'errors: categoryId | settlement | from | to' }
+components:
+  schemas:
+    PublicProviderView:
+      type: object
+      additionalProperties: false
+      required: [id, name, services, photos, bookingEnabled]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        bookingEnabled:
+          type: boolean
+          description: Be van-e kapcsolva az online (e-mailes) foglalás és véleményírás; false esetén az időpontok csak tájékoztatók.
+        description: { type: [string, 'null'] }
+        publicContact: { type: [string, 'null'] }
+        address: { type: [string, 'null'] }
+        latitude: { type: [number, 'null'] }
+        longitude: { type: [number, 'null'] }
+        rating:
+          type: [object, 'null']
+          properties:
+            average: { type: number }
+            total: { type: integer }
+        services:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              durationMinutes: { type: integer }
+              categoryId: { type: [string, 'null'], format: uuid }
+              categoryName: { type: [string, 'null'] }
+        photos:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              id: { type: string, format: uuid }
+              caption: { type: [string, 'null'] }
+              url: { type: string }
+    PublicCategory:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    NearbyRecommendation:
+      type: object
+      additionalProperties: false
+      properties:
+        providerId: { type: string, format: uuid }
+        providerName: { type: string }
+        address: { type: [string, 'null'] }
+        serviceId: { type: string, format: uuid }
+        serviceName: { type: string }
+        slotId: { type: string, format: uuid }
+        startsAt: { type: string, format: date-time }
+        distanceKm: { type: number }

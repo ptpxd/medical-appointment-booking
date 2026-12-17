@@ -8,6 +8,7 @@ import hu.medicalappointment.booking.catalog.infrastructure.ServiceCategoryJpaRe
 import hu.medicalappointment.booking.identity.infrastructure.SecurityConfiguration;
 import hu.medicalappointment.booking.provider.domain.ProviderProfile;
 import hu.medicalappointment.booking.provider.infrastructure.ProviderProfileJpaRepository;
+import hu.medicalappointment.booking.recommendation.application.NearbyRecommendations;
 import hu.medicalappointment.booking.recommendation.application.RecommendAppointmentsService;
 import hu.medicalappointment.booking.recommendation.domain.AppointmentRanker;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,7 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(RecommendationViewController.class)
-@Import(SecurityConfiguration.class)
+@Import({SecurityConfiguration.class, NearbyRecommendations.class})
 class RecommendationViewControllerTest {
  @Autowired private MockMvc mvc;
  @MockitoBean private RecommendAppointmentsService recommendations;

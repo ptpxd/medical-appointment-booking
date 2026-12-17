@@ -43,6 +43,7 @@ class GuestBookingViewControllerTest {
  @MockitoBean ProviderProfileJpaRepository profiles;
  @MockitoBean ServiceOfferingJpaRepository services;
  @MockitoBean AvailabilitySlotJpaRepository slots;
+ @MockitoBean hu.medicalappointment.booking.booking.application.RescheduleBookingService rescheduling;
 
  @Test
  void anonymousVisitorCanRequestBookingWithoutLogin() throws Exception {

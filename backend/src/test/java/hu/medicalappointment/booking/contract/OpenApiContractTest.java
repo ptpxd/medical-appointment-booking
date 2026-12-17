@@ -51,6 +51,64 @@ class OpenApiContractTest {
   checkFields(contract, json, "Recommendation", new AppointmentRanker.Candidate(id, 47.0, 19.0, id, new Date(), "reason"));
  }
 
+ /** A mobilkliens publikus API-szerződése (spec 009) egyezik a ténylegesen szerializált DTO-kkal. */
+ @Test
+ void publicApiSchemasMatchSerializedViews() throws Exception {
+  LoaderOptions options = new LoaderOptions();
+  options.setAllowDuplicateKeys(false);
+  ObjectMapper json = Jackson2ObjectMapperBuilder.json().build();
+  JsonNode contract;
+  try (var reader = Files.newBufferedReader(Path.of("..", "specs", "009-mobile-api-reschedule", "contracts", "public-api.yaml"))) {
+   contract = json.valueToTree(new Yaml(new SafeConstructor(options)).load(reader));
+  }
+  UUID id = UUID.randomUUID();
+  OffsetDateTime start = OffsetDateTime.now().plusDays(1);
+  ProviderProfile profile = new ProviderProfile(id, UUID.randomUUID());
+  profile.update("Dr. Teszt", null, null, "Cím", 47.0, 19.0, "Europe/Budapest");
+  ServiceOffering offering = new ServiceOffering(id, id, "Kontroll", 30);
+  Booking booking = Booking.guestRequest(id, "Teszt Elek", "elek@example.test", id, id, id, start, start.plusMinutes(30),
+      id, "hash", OffsetDateTime.now(), OffsetDateTime.now().plusMinutes(30));
+  var view = hu.medicalappointment.booking.booking.web.GuestBookingView.of(booking, profile, offering, OffsetDateTime.now());
+  checkFields(contract, json, "GuestBooking", view);
+  checkFields(contract, json, "Slot", new hu.medicalappointment.booking.common.web.ApiProblemHandler.SlotView(id, id, start, start));
+  checkFields(contract, json, "PublicService",
+      new hu.medicalappointment.booking.catalog.web.PublicServiceController.PublicService(id, "Kontroll", null, 30, "Belgyógyászat"));
+  checkFields(contract, json, "BookingRequestAccepted",
+      new hu.medicalappointment.booking.booking.web.GuestBookingApiController.BookingRequestAccepted(id, Booking.Status.PENDING_CONFIRMATION, start, 30));
+  checkFields(contract, json, "ReviewList", new hu.medicalappointment.booking.review.web.ReviewApiController.ReviewList(null, 0, java.util.List.of()));
+ }
+
+ /** A páciensalkalmazás kiegészítései (spec 010): nyilvános szakembernézet, kategória, ajánlás. */
+ @Test
+ void patientAppSchemasMatchSerializedViews() throws Exception {
+  LoaderOptions options = new LoaderOptions();
+  options.setAllowDuplicateKeys(false);
+  ObjectMapper json = Jackson2ObjectMapperBuilder.json().build();
+  JsonNode contract;
+  try (var reader = Files.newBufferedReader(Path.of("..", "specs", "010-expo-patient-app", "contracts", "public-api-additions.yaml"))) {
+   contract = json.valueToTree(new Yaml(new SafeConstructor(options)).load(reader));
+  }
+  UUID id = UUID.randomUUID();
+  var view = new hu.medicalappointment.booking.provider.web.PublicProviderView(id, "Dr. Teszt", "Leírás", "+36 1",
+      "Cím", 47.0, 19.0, new hu.medicalappointment.booking.provider.web.PublicProviderView.Rating(java.math.BigDecimal.ONE, 1),
+      java.util.List.of(new hu.medicalappointment.booking.provider.web.PublicProviderView.Service(id, "Kontroll", 30, id, "Fogászat")),
+      java.util.List.of(new hu.medicalappointment.booking.provider.web.PublicProviderView.Photo(id, null, "http://x/y")), true);
+  checkFields(contract, json, "PublicProviderView", view);
+  JsonNode serialized = json.valueToTree(view);
+  JsonNode schema = contract.at("/components/schemas/PublicProviderView/properties");
+  serialized.path("services").get(0).fieldNames().forEachRemaining(field ->
+      assertThat(schema.at("/services/items/properties").has(field)).as("service field " + field).isTrue());
+  serialized.path("photos").get(0).fieldNames().forEachRemaining(field ->
+      assertThat(schema.at("/photos/items/properties").has(field)).as("photo field " + field).isTrue());
+  serialized.path("rating").fieldNames().forEachRemaining(field ->
+      assertThat(schema.at("/rating/properties").has(field)).as("rating field " + field).isTrue());
+  checkFields(contract, json, "PublicCategory",
+      new hu.medicalappointment.booking.catalog.web.PublicCategoryController.PublicCategory(id, "Fogászat"));
+  checkFields(contract, json, "NearbyRecommendation",
+      new hu.medicalappointment.booking.recommendation.web.RecommendationController.NearbyRecommendation(id, "Dr. Teszt",
+          "Cím", id, "Kontroll", id, OffsetDateTime.now(), java.math.BigDecimal.TEN));
+ }
+
  private void checkFields(JsonNode contract, ObjectMapper json, String schemaName, Object value) {
   JsonNode schema = contract.at("/components/schemas/" + schemaName);
   JsonNode actual = json.valueToTree(value);

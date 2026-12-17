@@ -4,6 +4,7 @@ import hu.medicalappointment.booking.availability.infrastructure.AvailabilitySlo
 import hu.medicalappointment.booking.booking.application.CancelProviderBookingService;
 import hu.medicalappointment.booking.booking.application.CreateBookingService.ConflictException;
 import hu.medicalappointment.booking.booking.application.GuestBookingService;
+import hu.medicalappointment.booking.booking.application.RescheduleBookingService;
 import hu.medicalappointment.booking.booking.domain.Booking;
 import hu.medicalappointment.booking.catalog.domain.ServiceOffering;
 import hu.medicalappointment.booking.catalog.infrastructure.ServiceOfferingJpaRepository;
@@ -35,11 +36,15 @@ public class GuestBookingViewController {
  private final ProviderProfileJpaRepository profiles;
  private final ServiceOfferingJpaRepository services;
  private final AvailabilitySlotJpaRepository slots;
+ private final RescheduleBookingService rescheduling;
+ private static final int RESCHEDULE_OPTIONS = 20;
 
  public GuestBookingViewController(GuestBookingService guestBookings, CancelProviderBookingService cancellation,
-     ProviderProfileJpaRepository profiles, ServiceOfferingJpaRepository services, AvailabilitySlotJpaRepository slots) {
+     ProviderProfileJpaRepository profiles, ServiceOfferingJpaRepository services, AvailabilitySlotJpaRepository slots,
+     RescheduleBookingService rescheduling) {
   this.guestBookings = guestBookings;
   this.cancellation = cancellation;
+  this.rescheduling = rescheduling;
   this.profiles = profiles;
   this.services = services;
   this.slots = slots;
@@ -102,10 +107,36 @@ public class GuestBookingViewController {
   Booking booking = withLink(() -> guestBookings.findForManagement(id, token));
   model.addAttribute("entry", toView(booking));
   model.addAttribute("token", token);
-  model.addAttribute("cancellable", booking.getStatus() == Booking.Status.CONFIRMED
-      && booking.getStartsAt().isAfter(OffsetDateTime.now()));
+  boolean changeable = GuestBookingView.isChangeable(booking, OffsetDateTime.now());
+  model.addAttribute("cancellable", changeable);
+  model.addAttribute("reschedulable", changeable);
+  if (changeable) {
+   ZoneId zone = zone(booking);
+   model.addAttribute("rescheduleOptions", rescheduling.options(booking, RESCHEDULE_OPTIONS).stream()
+       .map(slot -> new SlotOption(slot.getId(), slot.getStartsAt().atZoneSameInstant(zone))).toList());
+  }
   return "bookings/manage";
  }
+
+ @PostMapping("/bookings/manage/reschedule")
+ public String reschedule(@RequestParam UUID id, @RequestParam String token,
+     @RequestParam(required = false) UUID availabilitySlotId, RedirectAttributes redirect) {
+  withLink(() -> guestBookings.findForManagement(id, token));
+  try {
+   rescheduling.reschedule(id, availabilitySlotId);
+   redirect.addFlashAttribute("successMessage", "Az időpontot módosítottuk. A visszaigazolást e-mailben is elküldtük.");
+  } catch (GuestBookingService.InvalidRequestException exception) {
+   redirect.addFlashAttribute("errorMessage", exception.getMessage());
+  } catch (ConflictException exception) {
+   redirect.addFlashAttribute("errorMessage", "Ez az időpont közben elkelt vagy már nem foglalható. Válasszon egy másikat.");
+  } catch (RescheduleBookingService.NotReschedulableException exception) {
+   redirect.addFlashAttribute("errorMessage", exception.getMessage());
+  }
+  return "redirect:/bookings/manage?id=" + id + "&token=" + token;
+ }
+
+ /** Egy választható új időpont a kezelőoldalon, a szolgáltató időzónájában. */
+ public record SlotOption(UUID id, ZonedDateTime startsAt) {}
 
  @PostMapping("/bookings/manage/cancel")
  public String cancel(@RequestParam UUID id, @RequestParam String token, RedirectAttributes redirect) {
@@ -150,8 +181,14 @@ public class GuestBookingViewController {
       .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
   ServiceOffering service = services.findById(booking.getServiceId())
       .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-  return new BookingView(booking, provider, service,
-      booking.getStartsAt().atZoneSameInstant(ZoneId.of(provider.getTimeZone())));
+  ZoneId zone = ZoneId.of(provider.getTimeZone());
+  return new BookingView(booking, provider, service, booking.getStartsAt().atZoneSameInstant(zone),
+      booking.getPreviousStartsAt() == null ? null : booking.getPreviousStartsAt().atZoneSameInstant(zone));
+ }
+
+ private ZoneId zone(Booking booking) {
+  return profiles.findById(booking.getProviderProfileId()).map(p -> ZoneId.of(p.getTimeZone()))
+      .orElse(ZoneId.of("Europe/Budapest"));
  }
 
  private String providerRedirect(UUID slotId, RedirectAttributes redirect) {
@@ -164,5 +201,6 @@ public class GuestBookingViewController {
       .orElse("redirect:/providers");
  }
 
- public record BookingView(Booking booking, ProviderProfile provider, ServiceOffering service, ZonedDateTime startsAt) {}
+ public record BookingView(Booking booking, ProviderProfile provider, ServiceOffering service, ZonedDateTime startsAt,
+     ZonedDateTime previousStartsAt) {}
 }

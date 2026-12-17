@@ -8,6 +8,8 @@ import java.util.UUID;
 
 @Component
 public class RecommendationEventHandler {
+ private static final java.util.Set<String> SUPPORTED_EVENTS =
+     java.util.Set.of("BookingConfirmed", "BookingCancelled", "BookingRescheduled");
  private final JdbcTemplate jdbc;
 
  public RecommendationEventHandler(JdbcTemplate jdbc) {
@@ -16,7 +18,7 @@ public class RecommendationEventHandler {
 
  @Transactional
  public boolean handle(UUID eventId, UUID bookingId, String eventType) {
-  if (!eventType.equals("BookingConfirmed") && !eventType.equals("BookingCancelled")) {
+  if (!SUPPORTED_EVENTS.contains(eventType)) {
    throw new IllegalArgumentException("Unsupported booking event");
   }
   lockProjection();

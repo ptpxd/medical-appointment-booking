@@ -99,7 +99,8 @@ class BookingConcurrencyIntegrationTest {
     if (status == 409) {
      conflicts++;
      var body = json.readTree(response.getContentAsString());
-     assertTrue(body.path("message").isTextual());
+     assertTrue(body.path("detail").isTextual());
+     assertEquals("urn:idopontfoglalo:problem:conflict", body.path("type").asText());
      assertTrue(body.path("alternatives").isArray());
      assertEquals(alternative.toString(), body.path("alternatives").get(0).path("id").asText());
     }
@@ -167,7 +168,7 @@ class BookingConcurrencyIntegrationTest {
       .content("{\"availabilitySlotId\":\"" + otherSlot + "\"}")).andReturn().getResponse();
   assertEquals(409, conflict.getStatus());
   var conflictBody = json.readTree(conflict.getContentAsString());
-  assertTrue(conflictBody.path("message").asText().contains("Idempotency"));
+  assertTrue(conflictBody.path("detail").asText().contains("kérésazonosító"));
   assertTrue(conflictBody.path("alternatives").isArray());
   assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM booking WHERE patient_user_id=?", Integer.class, patient));
  }

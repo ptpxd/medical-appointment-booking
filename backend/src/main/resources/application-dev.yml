@@ -5,6 +5,10 @@
 # Csak helyi fejlesztéshez: Mailpit levélfogó (docker compose up -d mailpit, http://localhost:8025)
 # és nyilvános, kizárólag helyi HMAC-kulcs. Éles környezetben soha ne használja.
 booking:
+  api:
+    cors:
+      # Expo fejlesztői szerver webes előnézete (npx expo start --web)
+      allowed-origins: http://localhost:8081,http://localhost:19006
   notifications:
     enabled: true
   guest-bookings:
@@ -13,6 +17,7 @@ booking:
     hmac-key: ZGV2LW9ubHktZW1haWwtbGluay1rZXktMzItYnl0ZXMhIQ==
     public-base-url: http://localhost:8080
     allow-http: true
+    app-base-url: http://localhost:8081
   mail:
     host: localhost
     port: 1025

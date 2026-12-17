@@ -22,3 +22,21 @@ jobs:
           node-version: '22'
       - name: Run map regression tests
         run: node --test backend/src/test/js/provider-map.test.js
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx expo lint
+      - run: npm test -- --ci
+      - run: npx expo export --platform web

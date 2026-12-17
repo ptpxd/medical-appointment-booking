@@ -6,6 +6,10 @@
   <dt>Szolgáltatás</dt><dd th:text="${entry.service.name}">Szolgáltatás</dd>
   <dt>Időpont</dt>
   <dd th:text="${#temporals.format(entry.startsAt, 'yyyy. MM. dd. HH:mm') + (entry.provider.timeZone == 'Europe/Budapest' ? '' : ' (' + entry.provider.timeZone + ')')}">Időpont</dd>
+  <th:block th:if="${entry.previousStartsAt != null}">
+    <dt>Korábbi időpont</dt>
+    <dd th:text="${#temporals.format(entry.previousStartsAt, 'yyyy. MM. dd. HH:mm')}">Korábbi időpont</dd>
+  </th:block>
   <dt>Cím</dt><dd th:text="${entry.provider.address}">Cím</dd>
   <dt>Név</dt><dd th:text="${entry.booking.guestName}">Név</dd>
   <dt>Állapot</dt><dd th:text="${entry.booking.status.label}">Állapot</dd>

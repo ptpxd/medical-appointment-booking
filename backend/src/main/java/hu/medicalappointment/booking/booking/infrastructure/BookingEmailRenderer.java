@@ -35,7 +35,8 @@ public class BookingEmailRenderer implements EmailMessageRenderer {
 
  @Override
  public Set<String> kinds() {
-  return Set.of(GuestBookingService.CONFIRM_EMAIL, GuestBookingService.MANAGE_EMAIL, GuestBookingService.LIST_EMAIL);
+  return Set.of(GuestBookingService.CONFIRM_EMAIL, GuestBookingService.MANAGE_EMAIL, GuestBookingService.LIST_EMAIL,
+      GuestBookingService.RESCHEDULED_EMAIL);
  }
 
  @Override
@@ -55,7 +56,7 @@ public class BookingEmailRenderer implements EmailMessageRenderer {
 
            Ha nem Ön kérte, hagyja figyelmen kívül ezt a levelet; az időpont a határidő után felszabadul.
            """.formatted(booking.getGuestName(), describe(booking), format(booking.getConfirmationExpiresAt(), booking),
-           links.link("/bookings/confirm", EmailLinkSigner.Purpose.BOOKING_CONFIRM, booking.getId()))));
+           links.linkWithApp("/bookings/confirm", EmailLinkSigner.Purpose.BOOKING_CONFIRM, booking.getId()))));
    case GuestBookingService.MANAGE_EMAIL -> bookings.findById(referenceId)
        .filter(booking -> booking.getStatus() == Booking.Status.CONFIRMED)
        .map(booking -> new EmailMessage("Időpontfoglalás visszaigazolása", """
@@ -69,6 +70,21 @@ public class BookingEmailRenderer implements EmailMessageRenderer {
 
            Kérjük, őrizze meg ezt a levelet.
            """.formatted(booking.getGuestName(), describe(booking), manageLink(booking))));
+   case GuestBookingService.RESCHEDULED_EMAIL -> bookings.findById(referenceId)
+       .filter(booking -> booking.getStatus() == Booking.Status.CONFIRMED && booking.getPreviousStartsAt() != null)
+       .map(booking -> new EmailMessage("Időpontja módosult", """
+           Kedves %s!
+
+           Foglalását áthelyeztük.
+           Korábbi időpont: %s
+
+           Az új foglalás:
+           %s
+
+           A foglalást ezen a hivatkozáson tekintheti meg, módosíthatja vagy mondhatja le:
+           %s
+           """.formatted(booking.getGuestName(), format(booking.getPreviousStartsAt(), booking), describe(booking),
+           manageLink(booking))));
    case GuestBookingService.LIST_EMAIL -> {
     List<Booking> upcoming = bookings.findByGuestEmailAndStatusInAndStartsAtAfterOrderByStartsAt(recipientEmail,
         List.of(Booking.Status.CONFIRMED), now);
@@ -91,10 +107,10 @@ public class BookingEmailRenderer implements EmailMessageRenderer {
  }
 
  public String manageLink(Booking booking) {
-  return links.link("/bookings/manage", EmailLinkSigner.Purpose.BOOKING_MANAGE, booking.getId());
+  return links.linkWithApp("/bookings/manage", EmailLinkSigner.Purpose.BOOKING_MANAGE, booking.getId());
  }
 
- private String format(OffsetDateTime time, Booking booking) {
+ public String format(OffsetDateTime time, Booking booking) {
   String zone = profiles.findById(booking.getProviderProfileId()).map(p -> p.getTimeZone()).orElse("Europe/Budapest");
   return time.atZoneSameInstant(ZoneId.of(zone)).format(TIME);
  }

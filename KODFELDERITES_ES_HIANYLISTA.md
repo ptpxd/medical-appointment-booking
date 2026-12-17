@@ -15,7 +15,7 @@ Egyetlen Spring Boot 3.4.5 alkalmazás (Java 21) Thymeleaf-felülettel és REST 
 | Pácienslemondás nem szabadítja fel a slotot | **JAVÍTVA** | `M/booking/application/CancelProviderBookingService.java:47-78`; `T/booking/integration/BookingCancellationIntegrationTest.java`. A szolgáltatás neve félrevezető (páciens is ezt használja). |
 | Lemondás utáni újrafoglalást tiltó UNIQUE, hibás JSON | **JAVÍTVA** | `R/db/migration/V6__booking_lifecycle.sql:18-26` részleges egyedi index; ObjectMapper-rel szerializált esemény. |
 | Idempotenciakulcs eltérő payloaddal | **JAVÍTVA** | `M/booking/application/CreateBookingService.java:65-71,94-97` → 409. |
-| Párhuzamos foglalás ütközéskezelése | **RÉSZLEGES** | Sorzárolás és 100 kéréses teszt (`T/booking/integration/BookingConcurrencyIntegrationTest.java`). Hiányzik: `M/common/web/ApiExceptionHandler.java` nem kezeli a `DataIntegrityViolationException`-t (500 lesz belőle). |
+| Párhuzamos foglalás ütközéskezelése | **JAVÍTVA** (spec 009) | Sorzárolás és 100 kéréses teszt (`T/booking/integration/BookingConcurrencyIntegrationTest.java`); a REST-en a `DataIntegrityViolationException` 409 (`M/common/web/ApiProblemHandler.java`). Időpont-módosítás rendezett slotzárolással, 50 kéréses vegyes párhuzamossági teszttel (`T/booking/integration/BookingRescheduleIntegrationTest.java`). |
 | Ajánlás összekeveri a szolgáltatót és a slotot | **JAVÍTVA** | `M/recommendation/application/RecommendAppointmentsService.java:40-52`. |
 | Értesítési fogyasztó | **RÉSZLEGES** | Megvan (`M/notification/...`), de alapból ki van kapcsolva (`R/application.yml:31`), a `booking.notifications` sornak nincs TTL/max hossza (`M/common/infrastructure/AmqpConfiguration.java:20-22`), a levelek szövege általános (nincs dátum, szolgáltató). Valós SMTP-próba nincs. |
 
@@ -40,7 +40,7 @@ Egyetlen Spring Boot 3.4.5 alkalmazás (Java 21) Thymeleaf-felülettel és REST 
 
 ### API és hibakezelés
 
-- Az `ApiExceptionHandler` háromféle hibatestet ad (JSON `{message}`, sima szöveg, üres), és globális `@RestControllerAdvice`-ként HTML-útvonalakon is szöveges 400-at adhat. Az entitások DTO nélkül szerializálódnak.
+- ~~Háromféle hibatest a REST-en~~ – kész (spec 009): a REST-kontrollerek egységes problem+json választ adnak (`ApiProblemHandler`). Maradék: a régi globális `ApiExceptionHandler` a HTML-kontrollereknél továbbra is szöveges 400-at adhat; a régi REST-végpontok (`/api/providers`, `/api/bookings`, `/api/provider/**`) entitásokat szerializálnak DTO helyett (az új publikus végpontok DTO-t adnak).
 - `/api/bookings/me` szűrése memóriában történik.
 
 ### Teljesítmény
@@ -75,7 +75,7 @@ Egyetlen Spring Boot 3.4.5 alkalmazás (Java 21) Thymeleaf-felülettel és REST 
 ## 4. Javasolt sorrend
 
 1. Az `otletek.txt` pontjai (7. szakasz) – folyamatban.
-2. `DataIntegrityViolationException` → 409, egységes hibatest; státuszok magyar megjelenítése.
+2. ~~`DataIntegrityViolationException` → 409, egységes hibatest~~ (kész, spec 009); státuszok magyar megjelenítése.
 3. Lapozás és célzott lekérdezések a foglalási listákban.
 4. Admin-alapfunkciók (letiltás, moderálás), auditnapló.
 5. Dockerfile, CI-bővítés (csomagolás, függőségvizsgálat), CSP.
@@ -92,3 +92,15 @@ Egyetlen Spring Boot 3.4.5 alkalmazás (Java 21) Thymeleaf-felülettel és REST 
 | 3 | Vendégfoglalás e-mail-megerősítéssel, a páciens-belépés megszűnik | speckit (spec 006) – **kész** |
 | 4 | Vélemények becenévvel, e-mail-megerősítéssel, moderálással | speckit (spec 007) – **kész** |
 | 5 | Rendelőfotók | speckit (spec 008) – **kész** |
+
+## 8. Szakdolgozati megfelelés (témabejelentő, 2026-12-17)
+
+| Bejelentő pont | Állapot |
+|---|---|
+| Időpontok böngészése és foglalása | kész (web + publikus REST API, spec 009) |
+| Párhuzamos foglalások kezelése | kész (sorzárolás, részleges egyedi index, EXCLUDE, párhuzamossági tesztek) |
+| Lemondás és **módosítás** | kész (lemondás: spec 006; módosítás: spec 009) |
+| Értesítések | kész (outbox → RabbitMQ → értesítés; `email_outbox`) |
+| Ajánlott időpontok | kész (web + Expo-alkalmazás, település szerinti API: spec 010) |
+| Expo (React Native) frontend | kész – `mobile/`, spec 010 (web, Android, iOS egy kódból; páciensoldal; Jest-tesztek, CI-job; a natív futtatást Expo Go-n kézzel kell kipróbálni) |
+| C4-diagramok, use case-ek, ADR-ek | **hiányzik** – `docs/` |
